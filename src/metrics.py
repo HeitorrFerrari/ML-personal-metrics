@@ -4,6 +4,9 @@ STATUS_VALIDOS = ("paid",)
 
 TAXA_SQL = "ii.taxa_ml * ii.quantidade"
 
+# margem de um item; vale só quando custo_unitario não é NULL (itens sem custo ficam de fora)
+MARGEM_ITEM_SQL = "receita - taxa - frete - custo_unitario * quantidade"
+
 CUSTO_SQL = """
     (SELECT c.custo_unitario FROM custos c
      WHERE c.produto_id = ii.produto_id AND c.vigente_desde <= p.data_pedido
@@ -59,8 +62,9 @@ def resumo(desde: str = "0000", ate: str = "9999") -> dict:
     """KPIs do período [desde, ate). Datas em 'YYYY-MM-DD'.
 
     Margem considera só itens com custo cadastrado; os demais vão em itens_sem_custo.
+    receita_sem_custo e cobertura_custo_pct mostram o tamanho da base que a margem cobre.
     """
-    sql = _linhas_cte() + """
+    sql = _linhas_cte() + f"""
         SELECT
             COALESCE(SUM(receita), 0)                       AS receita,
             COUNT(DISTINCT pedido_id)                       AS pedidos,
@@ -69,8 +73,10 @@ def resumo(desde: str = "0000", ate: str = "9999") -> dict:
             COALESCE(SUM(frete), 0)                         AS frete,
             COALESCE(SUM(CASE WHEN custo_unitario IS NOT NULL
                          THEN receita END), 0)              AS receita_com_custo,
+            COALESCE(SUM(CASE WHEN custo_unitario IS NULL
+                         THEN receita END), 0)              AS receita_sem_custo,
             COALESCE(SUM(CASE WHEN custo_unitario IS NOT NULL
-                         THEN receita - taxa - frete - custo_unitario * quantidade END), 0) AS margem,
+                         THEN {MARGEM_ITEM_SQL} END), 0)    AS margem,
             COALESCE(SUM(custo_unitario IS NULL), 0)        AS itens_sem_custo
         FROM linhas
     """
@@ -78,6 +84,9 @@ def resumo(desde: str = "0000", ate: str = "9999") -> dict:
     r["ticket_medio"] = r["receita"] / r["pedidos"] if r["pedidos"] else 0.0
     r["margem_pct"] = (
         r["margem"] / r["receita_com_custo"] * 100 if r["receita_com_custo"] else None
+    )
+    r["cobertura_custo_pct"] = (
+        r["receita_com_custo"] / r["receita"] * 100 if r["receita"] else None
     )
     return r
 
@@ -95,18 +104,38 @@ def receita_diaria(desde: str = "0000", ate: str = "9999") -> list[dict]:
 
 
 def top_produtos(desde: str = "0000", ate: str = "9999", limite: int = 10) -> list[dict]:
-    sql = _linhas_cte() + """
+    sql = _linhas_cte() + f"""
         SELECT produto_id, titulo,
                SUM(quantidade) AS unidades,
                SUM(receita)    AS receita,
                SUM(CASE WHEN custo_unitario IS NOT NULL
-                   THEN receita - taxa - frete - custo_unitario * quantidade END) AS margem
+                   THEN {MARGEM_ITEM_SQL} END) AS margem
         FROM linhas
         GROUP BY produto_id, titulo
         ORDER BY receita DESC
         LIMIT ?
     """
     return _consultar(sql, (*_params(desde, ate), limite))
+
+
+def produtos_prejuizo(desde: str = "0000", ate: str = "9999") -> list[dict]:
+    """Produtos com margem < 0 no período, do pior para o melhor.
+
+    Só entram itens com custo cadastrado. Produto sem custo não aparece; lista vazia
+    quando não há custo nenhum no período.
+    """
+    sql = _linhas_cte() + f"""
+        SELECT produto_id, titulo,
+               SUM(quantidade)          AS unidades,
+               SUM(receita)             AS receita,
+               SUM({MARGEM_ITEM_SQL})   AS margem
+        FROM linhas
+        WHERE custo_unitario IS NOT NULL
+        GROUP BY produto_id, titulo
+        HAVING SUM({MARGEM_ITEM_SQL}) < 0
+        ORDER BY margem ASC
+    """
+    return _consultar(sql, _params(desde, ate))
 
 
 def posicao_preco() -> list[dict]:

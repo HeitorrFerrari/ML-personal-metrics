@@ -66,6 +66,55 @@ class TestMetrics(BancoTemporario):
         p = m.posicao_preco()[0]
         self.assertEqual((p["menor_concorrente"], p["media_concorrentes"]), (80, 100))
 
+    def test_cobertura_de_custo(self):  # B3
+        r = m.resumo()
+        # com custo: A (100 + 200); sem custo: B (30)
+        self.assertEqual((r["receita_com_custo"], r["receita_sem_custo"]), (300, 30))
+        self.assertAlmostEqual(r["cobertura_custo_pct"], 300 / 330 * 100)
+
+    def test_cobertura_sem_vendas_e_none(self):  # B3
+        r = m.resumo("2030-01-01", "2030-02-01")
+        self.assertEqual((r["receita_sem_custo"], r["cobertura_custo_pct"]), (0, None))
+
+    def _inserir_prejuizo(self):
+        conn = db.get_connection()
+        conn.executescript("""
+        INSERT INTO produtos (id,titulo) VALUES ('E','Caro'),('C','Caixa');
+        INSERT INTO custos (produto_id,custo_unitario,vigente_desde) VALUES
+            ('E',300,'2026-01-01'),('C',100,'2026-01-01');
+        INSERT INTO itens_pedido (pedido_id,produto_id,quantidade,preco_unitario,taxa_ml) VALUES
+            ('1','E',1,100,0), ('2','C',1,50,5), ('1','B',1,1,0);
+        """)
+        conn.close()
+
+    def test_produtos_prejuizo_ordena_pior_primeiro(self):  # B4
+        self._inserir_prejuizo()
+        lista = m.produtos_prejuizo()
+        # E: 100 - 300 = -200; C: 50 - 5 - 100 = -55; A tem margem positiva; B não tem custo
+        self.assertEqual([(p["produto_id"], p["margem"]) for p in lista], [("E", -200), ("C", -55)])
+
+    def test_produtos_prejuizo_respeita_periodo(self):  # B4
+        self._inserir_prejuizo()
+        self.assertEqual([p["produto_id"] for p in m.produtos_prejuizo("2026-10-01", "2026-10-31")], ["C"])
+
+    def test_produtos_prejuizo_periodo_vazio(self):  # B4
+        self.assertEqual(m.produtos_prejuizo("2030-01-01", "2030-02-01"), [])
+
+
+class TestPrejuizoSemCusto(BancoTemporario):
+    def test_sem_custo_cadastrado_devolve_lista_vazia(self):  # B4
+        conn = db.get_connection()
+        conn.executescript("""
+        INSERT INTO produtos (id,titulo) VALUES ('X','Sem custo');
+        INSERT INTO pedidos (id,data_pedido,status,comprador_id) VALUES
+            ('1','2026-10-01T10:00:00.000-03:00','paid','x');
+        INSERT INTO itens_pedido (pedido_id,produto_id,quantidade,preco_unitario,taxa_ml) VALUES
+            ('1','X',1,10,5);
+        """)
+        conn.close()
+        self.assertEqual(m.produtos_prejuizo(), [])
+        self.assertEqual(m.resumo()["cobertura_custo_pct"], 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

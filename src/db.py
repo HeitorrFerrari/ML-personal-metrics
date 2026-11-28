@@ -87,6 +87,7 @@ COLUNAS_ADICIONADAS = {
     "pedidos": {
         "valor_total": "REAL NOT NULL DEFAULT 0",
         "frete_vendedor": "REAL NOT NULL DEFAULT 0",
+        "frete_pendente": "INTEGER NOT NULL DEFAULT 0",  # 1 = frete falhou, tentar de novo
     },
 }
 

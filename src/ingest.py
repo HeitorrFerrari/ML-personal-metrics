@@ -2,6 +2,8 @@ import logging
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
+import requests
+
 from src.db import get_connection, init_db
 from src.log import configurar_logging
 from src.ml_client import get_frete_vendedor, get_items, get_me, get_orders, get_user_items
@@ -95,18 +97,36 @@ def _salvar_pedido(conn: sqlite3.Connection, order: dict) -> None:
         )
 
 
+def _ler_pedido(conn: sqlite3.Connection, pedido_id: str) -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT status, frete_pendente FROM pedidos WHERE id = ?", (pedido_id,)
+    ).fetchone()
+
+
+def _precisa_frete(order: dict, anterior: sqlite3.Row | None) -> bool:
+    """Frete só é consultado se o pedido é novo, mudou de status ou ficou pendente."""
+    if anterior is None:
+        return True
+    return bool(anterior["frete_pendente"]) or anterior["status"] != order["status"]
+
+
 def _salvar_frete(conn: sqlite3.Connection, order: dict, seller_id: int | str) -> None:
-    """Busca o custo do envio. Falha aqui não derruba a sync: o frete fica como estava."""
+    """Busca o custo do envio. Falha aqui não derruba a sync: marca o frete como pendente
+    para tentar de novo na próxima sync em que o pedido aparecer."""
+    pedido_id = str(order["id"])
     shipment_id = (order.get("shipping") or {}).get("id")
     if not shipment_id or order["status"] == "cancelled":
+        conn.execute("UPDATE pedidos SET frete_pendente = 0 WHERE id = ?", (pedido_id,))
         return
     try:
         frete = get_frete_vendedor(shipment_id, seller_id)
-    except RuntimeError as e:
-        log.warning("pedido %s: frete indisponível (%s)", order["id"], e)
+    except (RuntimeError, requests.RequestException) as e:
+        log.warning("pedido %s: frete indisponível (%s)", pedido_id, e)
+        conn.execute("UPDATE pedidos SET frete_pendente = 1 WHERE id = ?", (pedido_id,))
         return
     conn.execute(
-        "UPDATE pedidos SET frete_vendedor = ? WHERE id = ?", (frete, str(order["id"]))
+        "UPDATE pedidos SET frete_vendedor = ?, frete_pendente = 0 WHERE id = ?",
+        (frete, pedido_id),
     )
 
 
@@ -123,11 +143,19 @@ def sync_pedidos() -> int:
         total = 0
         with conn:  # uma transação: ou grava tudo, ou nada
             for order in get_orders(seller_id, desde=desde):
+                anterior = _ler_pedido(conn, str(order["id"]))
                 _salvar_pedido(conn, order)
-                _salvar_frete(conn, order, seller_id)
+                if _precisa_frete(order, anterior):
+                    _salvar_frete(conn, order, seller_id)
                 total += 1
             _gravar_sync(conn, _iso(inicio))
-        log.info("pedidos: %d sincronizados (desde=%s)", total, desde)
+            pendentes = conn.execute(
+                "SELECT COUNT(*) FROM pedidos WHERE frete_pendente = 1"
+            ).fetchone()[0]
+        log.info(
+            "pedidos: %d sincronizados (desde=%s), fretes pendentes: %d",
+            total, desde, pendentes,
+        )
         return total
     finally:
         conn.close()

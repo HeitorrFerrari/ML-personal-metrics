@@ -1,6 +1,8 @@
 import unittest
 from unittest.mock import patch
 
+import requests
+
 import src.db as db
 import src.ingest as ing
 from tests.base import BancoTemporario
@@ -79,6 +81,73 @@ class TestFrete(BancoTemporario):
     def test_falha_no_frete_nao_derruba_a_sync(self):
         self.sync_com_frete(dict(PEDIDO, shipping={"id": 9}), side_effect=RuntimeError("404"))
         self.assertEqual((self.conta("pedidos"), self.frete()), (1, 0))
+
+    def pendente(self):
+        conn = db.get_connection()
+        try:
+            return conn.execute("SELECT frete_pendente FROM pedidos").fetchone()[0]
+        finally:
+            conn.close()
+
+    def test_erro_de_conexao_no_frete_nao_derruba_a_sync(self):
+        # B1: requests.RequestException (timeout/conexão) não é RuntimeError
+        with self.assertLogs("src.ingest", level="WARNING"):
+            self.sync_com_frete(dict(PEDIDO, shipping={"id": 9}),
+                                side_effect=requests.ConnectionError("sem rede"))
+        conn = db.get_connection()
+        sync_ok = conn.execute("SELECT COUNT(*) FROM sync_state").fetchone()[0]
+        conn.close()
+        self.assertEqual((self.conta("pedidos"), self.frete(), self.pendente(), sync_ok), (1, 0, 1, 1))
+
+    def test_reexecucao_com_falha_no_frete_e_idempotente(self):
+        for _ in range(2):
+            self.sync_com_frete(dict(PEDIDO, shipping={"id": 9}),
+                                side_effect=requests.Timeout("lento"))
+        self.assertEqual(
+            [self.conta(t) for t in ("pedidos", "itens_pedido", "produtos")], [1, 1, 1]
+        )
+        self.assertEqual((self.frete(), self.pendente()), (0, 1))
+
+    def test_pedido_sem_mudanca_nao_consulta_frete_de_novo(self):  # B2
+        pedido = dict(PEDIDO, shipping={"id": 9})
+        with patch.object(ing, "get_frete_vendedor", return_value=24.45) as gf:
+            sync([pedido])
+            sync([pedido])
+        self.assertEqual((gf.call_count, self.frete(), self.pendente()), (1, 24.45, 0))
+
+    def test_mudanca_de_status_consulta_frete_de_novo(self):  # B2
+        pedido = dict(PEDIDO, shipping={"id": 9})
+        with patch.object(ing, "get_frete_vendedor", return_value=24.45) as gf:
+            sync([pedido])
+            sync([dict(pedido, status="partially_refunded")])
+        self.assertEqual(gf.call_count, 2)
+
+    def test_frete_falho_fica_pendente_e_e_retentado(self):  # B2
+        pedido = dict(PEDIDO, shipping={"id": 9})
+        with patch.object(ing, "get_frete_vendedor",
+                          side_effect=[requests.ConnectionError("x"), 24.45]) as gf:
+            sync([pedido])
+            self.assertEqual((self.frete(), self.pendente()), (0, 1))
+            sync([pedido])
+        self.assertEqual((gf.call_count, self.frete(), self.pendente()), (2, 24.45, 0))
+
+    def test_log_informa_fretes_pendentes(self):  # B2
+        pedido = dict(PEDIDO, shipping={"id": 9})
+        with patch.object(ing, "get_frete_vendedor", side_effect=RuntimeError("404")):
+            with self.assertLogs("src.ingest", level="INFO") as cm:
+                sync([pedido])
+        self.assertTrue(any("sincronizados" in l and "fretes pendentes: 1" in l for l in cm.output))
+
+    def test_banco_antigo_ganha_coluna_frete_pendente(self):  # B2
+        conn = db.get_connection()
+        conn.execute("ALTER TABLE pedidos DROP COLUMN frete_pendente")
+        conn.commit()
+        conn.close()
+        db.init_db()
+        conn = db.get_connection()
+        colunas = {r["name"] for r in conn.execute("PRAGMA table_info(pedidos)")}
+        conn.close()
+        self.assertIn("frete_pendente", colunas)
 
 
 ANUNCIO = {"id": "MLB1", "title": "Fone", "seller_custom_field": "S1",

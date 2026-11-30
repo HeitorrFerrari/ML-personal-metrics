@@ -10,7 +10,7 @@ import logging
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-from src.dashboard import renderizar_erro, renderizar_pagina
+from src.painel import renderizar_erro, renderizar_pagina
 from src.db import init_db
 from src.log import configurar_logging
 

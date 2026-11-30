@@ -16,6 +16,12 @@ CSS_PATH = Path(__file__).resolve().parent.parent / "static" / "dashboard.css"
 # a detecção de quedas percorre dia a dia; acima disso o custo não compensa no painel
 MAX_DIAS_ANOMALIAS = 366
 
+LEGENDA_GRAFICO = (
+    '<p class="legenda"><span class="legenda__item legenda__item--venda">receita do dia</span>'
+    '<span class="legenda__item legenda__item--media">média do período</span>'
+    '<span class="legenda__item legenda__item--queda">queda &gt; 50% vs. 28 dias</span></p>'
+)
+
 
 def _css() -> str:
     return CSS_PATH.read_text(encoding="utf-8")
@@ -72,13 +78,16 @@ def renderizar_pagina(params: dict[str, list[str]] | None = None, hoje: date | N
     periodo_ant_txt = f"{data_br(ant_inicio)} a {data_br(ant_fim)}" if ant_inicio else ""
     dias_queda = {q["dia"] for q in d["quedas"] or []}
 
+    svg = grafico_receita(d["diaria"], inicio, fim, dias_queda)
+    if svg.startswith("<svg"):
+        conteudo_grafico = (
+            '<div class="grafico-rolagem" role="region" aria-label="Gráfico de receita diária" tabindex="0">'
+            f"{svg}</div>{LEGENDA_GRAFICO}"
+        )
+    else:
+        conteudo_grafico = svg  # estado vazio, sem legenda
     grafico = blocos.secao(
-        "01", "t-receita", "Receita diária", periodo_txt,
-        '<div class="grafico-rolagem" role="region" aria-label="Gráfico de receita diária" tabindex="0">'
-        + grafico_receita(d["diaria"], inicio, fim, dias_queda) + "</div>"
-        + '<p class="legenda"><span class="legenda__item legenda__item--venda">receita do dia</span>'
-          '<span class="legenda__item legenda__item--media">média do período</span>'
-          '<span class="legenda__item legenda__item--queda">queda &gt; 50% vs. 28 dias</span></p>',
+        "01", "t-receita", "Receita diária", periodo_txt, conteudo_grafico,
         "secao--grafico",
     )
     top = blocos.secao(

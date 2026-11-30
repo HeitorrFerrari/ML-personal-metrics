@@ -258,6 +258,46 @@ a { color: var(--azul); }
 .heroi__nota { font-size: .95rem; }
 .heroi__nota strong { font-family: var(--fonte-numero); font-size: 1.3rem; font-variant-numeric: tabular-nums; }
 
+/* lucro líquido: segunda linha do herói, a resposta para "quanto sobrou" */
+.heroi__lucro {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: .5rem 2rem;
+  margin-top: 1.5rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--linha-suave);
+}
+.heroi__lucro .rotulo { flex-basis: 100%; color: var(--azul); }
+.lucro__valor {
+  margin: 0;
+  font-family: var(--fonte-numero);
+  font-size: clamp(2.6rem, 6vw, 4.75rem);
+  font-weight: 700;
+  line-height: .9;
+  padding-top: .08em;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+.lucro__valor.negativo::before { font-size: .45em; vertical-align: .55em; }
+.lucro__conta { display: grid; gap: .4rem; padding-bottom: .3rem; max-width: 34rem; }
+.lucro__conta p { margin: 0; }
+.lucro__equacao { font-family: var(--fonte-mono); font-size: .8rem; color: var(--tinta-suave); }
+.lucro__parcial { font-size: .85rem; }
+.lucro__selo {
+  display: inline-block;
+  margin-right: .5rem;
+  padding: .05rem .45rem;
+  background: var(--tinta);
+  color: var(--papel);
+  font-family: var(--fonte-mono);
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
 /* variação contra o período anterior */
 .delta {
   display: inline-flex;
@@ -281,21 +321,21 @@ a { color: var(--azul); }
 }
 .kpis {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   margin: 0;
 }
 .kpi {
   display: flex;
   flex-direction: column;
   gap: .15rem;
-  padding: 1rem 1.1rem 1.1rem;
+  padding: 1rem .9rem 1.1rem;
 }
 .kpi + .kpi { border-left: 1px solid var(--linha-suave); }
 .kpi:first-child { padding-left: 0; }
 .kpi dd { margin: 0; }
 .kpi__valor {
   font-family: var(--fonte-numero);
-  font-size: clamp(1.6rem, 2.6vw, 2.15rem);
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
   font-weight: 700;
   line-height: 1.05;
   padding-top: .35rem;
@@ -389,6 +429,105 @@ a { color: var(--azul); }
   color: var(--azul);
 }
 .secao__apoio { margin: 0; font-size: .82rem; color: var(--tinta-suave); }
+
+/* lucro e gastos: cascata e despesas lado a lado só quando há largura */
+.financeiro { display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1100px) {
+  .financeiro { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0 2.5rem; }
+}
+
+/* cascata: cada etapa é uma linha do livro-razão com a barra sob o rótulo */
+.cascata th, .cascata td { vertical-align: bottom; }
+.cascata tbody th {
+  background: var(--papel);
+  border-bottom: 1px solid var(--linha-suave);
+  font: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+  color: inherit;
+  white-space: normal;
+}
+.cascata__etapa { width: 100%; min-width: 12rem; }
+.cascata__rotulo { font-weight: 500; }
+.cascata__linha--total .cascata__rotulo,
+.cascata__linha--final .cascata__rotulo { font-weight: 700; }
+.cascata__nota {
+  display: block;
+  font-size: .75rem;
+  color: var(--tinta-suave);
+}
+.cascata__trilho {
+  position: relative;
+  display: block;
+  height: .85rem;
+  margin-top: .45rem;
+}
+.cascata__trilho::before {
+  content: "";
+  position: absolute;
+  top: -.2rem; bottom: -.2rem;
+  left: var(--zero);
+  border-left: 1px solid var(--linha);
+}
+.cascata__barra {
+  position: absolute;
+  top: 0; bottom: 0;
+  left: var(--ini);
+  width: max(var(--tam), 2px);
+  background: var(--tinta);
+}
+.cascata__barra--total { background: var(--azul); }
+.cascata__barra--final { background: var(--azul); box-shadow: inset 0 0 0 2px var(--azul-fundo); }
+.cascata__barra--final-negativo { background: var(--tinta); }
+.cascata__barra--saida { background: var(--tinta); opacity: .82; }
+.cascata__barra--fora {
+  background: repeating-linear-gradient(135deg, var(--tinta-suave) 0 2px, transparent 2px 6px);
+  outline: 1px solid var(--tinta-suave);
+  outline-offset: -1px;
+}
+.cascata tbody .cascata__linha--final th, .cascata tbody .cascata__linha--final td {
+  border-top: 2px solid var(--linha);
+  border-bottom: 2px solid var(--linha);
+}
+.cascata__linha--final .num { font-size: .95rem; }
+.cascata__aviso {
+  margin: 0 0 .75rem;
+  padding: .55rem .8rem;
+  border-left: 3px solid var(--tinta);
+  background: var(--papel-2);
+  font-size: .82rem;
+}
+
+/* despesas e vendas */
+.despesas tfoot th {
+  background: var(--papel);
+  border-bottom: 1px solid var(--linha-suave);
+  text-align: right;
+}
+.despesas tfoot td { border-bottom: 1px solid var(--linha-suave); }
+.despesas tfoot .total th, .despesas tfoot .total td { border-top: 2px solid var(--linha); border-bottom: 2px solid var(--linha); color: var(--tinta); }
+.descricao { min-width: 10rem; }
+.num.data { text-align: left; color: var(--tinta-suave); }
+.pedido { font-family: var(--fonte-mono); font-size: .78rem; color: var(--tinta-suave); white-space: nowrap; }
+
+.mais { margin-top: .75rem; }
+.mais summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--linha);
+  background: var(--papel);
+  font-family: var(--fonte-mono);
+  font-size: .78rem;
+  cursor: pointer;
+}
+.mais summary:hover { background: var(--azul-claro); }
+.mais[open] summary { margin-bottom: .75rem; }
+.vendas__corte { margin: .5rem 0 0; font-size: .8rem; color: var(--tinta-suave); }
+
+code { font-family: var(--fonte-mono); font-size: .9em; overflow-wrap: anywhere; }
+.vazio code { display: inline-block; margin-top: .4rem; padding: .1rem .4rem; background: var(--papel-2); color: var(--tinta); }
 
 /* as duas tabelas têm 6 colunas; lado a lado só em telas bem largas */
 .duas-colunas { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -527,6 +666,8 @@ tbody tr:hover td { background: var(--azul-claro); }
   .faixa    { animation-delay: .15s; }
   .alertas, .tranquilo { animation-delay: .25s; }
   .secao--grafico { animation-delay: .3s; }
+  .secao--lucro, .secao--gastos { animation-delay: .36s; }
+  .secao--vendas { animation-delay: .4s; }
   .duas-colunas .secao:first-child { animation-delay: .4s; }
   .duas-colunas .secao:last-child  { animation-delay: .48s; }
   .colofao  { animation-delay: .55s; }
@@ -536,6 +677,7 @@ tbody tr:hover td { background: var(--azul-claro); }
   .kpi:nth-child(3) { animation-delay: .32s; }
   .kpi:nth-child(4) { animation-delay: .38s; }
   .kpi:nth-child(5) { animation-delay: .44s; }
+  .kpi:nth-child(6) { animation-delay: .5s; }
   .grafico .barra { animation: crescer .55s var(--curva) both; animation-delay: calc(.35s + var(--i, 0) * 12ms); }
 }
 
@@ -550,6 +692,13 @@ tbody tr:hover td { background: var(--azul-claro); }
 @media (max-width: 760px) {
   .heroi { grid-template-columns: minmax(0, 1fr); grid-template-areas: "rotulo" "valor" "lado"; padding-top: 1.5rem; }
   .heroi__lado { margin-top: 1rem; max-width: none; }
+  .heroi__lucro { gap: .75rem; }
+  /* tabelas do financeiro cabem na largura do celular, sem rolagem lateral */
+  .cascata__parte, .cascata thead th:last-child { display: none; }
+  .cascata__etapa { min-width: 0; }
+  .despesas th, .despesas td { padding-inline: .35rem; }
+  .despesas .descricao { min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+  .despesas .num.data { white-space: normal; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi { padding: .9rem .9rem 1rem; }
   .kpi:nth-child(n) { border-left: 0; border-top: 1px solid var(--linha-suave); padding-left: .9rem; }

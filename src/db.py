@@ -65,6 +65,17 @@ CREATE TABLE IF NOT EXISTS sync_state (
     ultima_sync     TEXT NOT NULL
 );
 
+-- despesas do período (anúncio, outras). Só INSERT: correção é nova linha.
+CREATE TABLE IF NOT EXISTS despesas (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    tipo            TEXT NOT NULL CHECK (tipo IN ('anuncio', 'outra')),
+    descricao       TEXT NOT NULL,
+    valor           REAL NOT NULL CHECK (valor > 0),
+    data            TEXT NOT NULL,          -- AAAA-MM-DD
+    criado_em       TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_despesas_data    ON despesas(data);
 CREATE INDEX IF NOT EXISTS idx_pedidos_data     ON pedidos(data_pedido);
 CREATE INDEX IF NOT EXISTS idx_itens_produto    ON itens_pedido(produto_id);
 CREATE INDEX IF NOT EXISTS idx_custos_produto   ON custos(produto_id, vigente_desde);

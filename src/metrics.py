@@ -138,6 +138,83 @@ def produtos_prejuizo(desde: str = "0000", ate: str = "9999") -> list[dict]:
     return _consultar(sql, _params(desde, ate))
 
 
+def lucro_por_venda(desde: str = "0000", ate: str = "9999") -> list[dict]:
+    """Uma linha por venda: receita, taxas, frete, custo e lucro.
+
+    Se algum item da venda não tem custo, custo e lucro saem None (nunca 0).
+    Não traz comprador_id.
+    """
+    sql = _linhas_cte() + f"""
+        SELECT pedido_id,
+               MIN(data_pedido)                                  AS data_pedido,
+               SUM(receita)                                      AS receita,
+               SUM(taxa)                                         AS taxas,
+               SUM(frete)                                        AS frete,
+               SUM(CASE WHEN custo_unitario IS NOT NULL
+                   THEN custo_unitario * quantidade END)         AS custo_parcial,
+               SUM(CASE WHEN custo_unitario IS NOT NULL
+                   THEN {MARGEM_ITEM_SQL} END)                   AS lucro_parcial,
+               SUM(custo_unitario IS NULL)                       AS itens_sem_custo
+        FROM linhas
+        GROUP BY pedido_id
+        ORDER BY data_pedido DESC, pedido_id
+    """
+    vendas = _consultar(sql, _params(desde, ate))
+    for v in vendas:
+        completo = v["itens_sem_custo"] == 0
+        v["custo"] = v.pop("custo_parcial") if completo else None
+        v["lucro"] = v.pop("lucro_parcial") if completo else None
+    return vendas
+
+
+def lucro_periodo(desde: str = "0000", ate: str = "9999") -> dict:
+    """Faturamento → lucro bruto → lucro líquido do período [desde, ate).
+
+    lucro_bruto = margem dos itens com custo. lucro_liquido = lucro_bruto − despesas
+    do período (anúncio e outras, por data). Com custo faltando, o valor sai com
+    `aviso` e cobertura_custo_pct; não é escondido.
+    """
+    r = resumo(desde, ate)
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT tipo, COALESCE(SUM(valor), 0) AS total FROM despesas
+            WHERE data >= ? AND data < ?
+            GROUP BY tipo
+            """,
+            (desde, ate),
+        ).fetchall()
+    finally:
+        conn.close()
+
+    por_tipo = {"anuncio": 0.0, "outra": 0.0}
+    for row in rows:
+        por_tipo[row["tipo"]] = row["total"]
+    despesas_total = por_tipo["anuncio"] + por_tipo["outra"]
+
+    aviso = None
+    if r["itens_sem_custo"] > 0:
+        cobertura = r["cobertura_custo_pct"]
+        trecho = f"{cobertura:.1f}% da receita" if cobertura is not None else "parte da receita"
+        aviso = (
+            f"Lucro parcial: {trecho} tem custo cadastrado; "
+            f"{r['itens_sem_custo']} item(ns) sem custo ficam fora do lucro bruto."
+        )
+
+    return {
+        "faturamento": r["receita"],
+        "lucro_bruto": r["margem"],
+        "despesas_anuncio": por_tipo["anuncio"],
+        "despesas_outras": por_tipo["outra"],
+        "despesas_total": despesas_total,
+        "lucro_liquido": r["margem"] - despesas_total,
+        "cobertura_custo_pct": r["cobertura_custo_pct"],
+        "itens_sem_custo": r["itens_sem_custo"],
+        "aviso": aviso,
+    }
+
+
 def posicao_preco() -> list[dict]:
     """Seu preço mais recente contra o menor e a média dos concorrentes na última coleta."""
     sql = """

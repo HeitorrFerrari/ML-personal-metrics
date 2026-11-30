@@ -82,7 +82,17 @@ def linha_periodo(inicio: date, fim: date, hoje: date) -> str:
 
 # ---------------------------------------------------------------- herói e KPIs
 
-def heroi(r: dict, anterior: dict | None, periodo_ant_txt: str) -> str:
+def _classe_valor(valor: float | None, base: str) -> str:
+    """Valor negativo leva `negativo` (preto com ▼); a paleta não tem vermelho."""
+    return f"{base} negativo" if valor is not None and valor < 0 else base
+
+
+def _cobertura_txt(cobertura: float | None) -> str:
+    return f"custo cobre {formatar_pct(cobertura)} da receita" if cobertura is not None else "sem receita no período"
+
+
+def heroi(r: dict, anterior: dict | None, periodo_ant_txt: str,
+          lucro: dict | None = None, lucro_ant: dict | None = None) -> str:
     receita_ant = anterior["receita"] if anterior else None
     comparacao = (
         f'{_delta(r["receita"], receita_ant)}'
@@ -99,10 +109,35 @@ def heroi(r: dict, anterior: dict | None, periodo_ant_txt: str) -> str:
     <p class="heroi__nota"><strong>{formatar_inteiro(r["unidades"])}</strong> unidades em
       <strong>{pedidos}</strong> {"pedido pago" if r["pedidos"] == 1 else "pedidos pagos"}</p>
   </div>
+  {_heroi_lucro(lucro, lucro_ant) if lucro else ""}
 </section>"""
 
 
-def faixa_kpis(r: dict, anterior: dict | None) -> str:
+def _heroi_lucro(lucro: dict, lucro_ant: dict | None) -> str:
+    """Lucro líquido logo abaixo da receita, com a conta que o produz e o aviso de cobertura."""
+    liquido = lucro["lucro_liquido"]
+    delta = _delta(liquido, lucro_ant["lucro_liquido"]) if lucro_ant else ""
+    parcial = ""
+    if lucro["aviso"]:
+        parcial = (
+            '<p class="lucro__parcial"><span class="lucro__selo">Parcial</span>'
+            f'{escape(_cobertura_txt(lucro["cobertura_custo_pct"]))}; '
+            f'{formatar_inteiro(lucro["itens_sem_custo"])} item(ns) sem custo ficam fora.</p>'
+        )
+    return f"""<div class="heroi__lucro">
+    <h3 class="rotulo">Lucro líquido</h3>
+    <p class="{_classe_valor(liquido, "lucro__valor")}">{escape(formatar_brl(liquido))}</p>
+    <div class="lucro__conta">
+      <p class="lucro__equacao">lucro bruto {escape(formatar_brl(lucro["lucro_bruto"]))}
+        <span aria-hidden="true">−</span><span class="visualmente-oculto">menos</span>
+        despesas {escape(formatar_brl(lucro["despesas_total"]))}</p>
+      {f'<p class="lucro__delta">{delta}</p>' if delta else ""}
+      {parcial}
+    </div>
+  </div>"""
+
+
+def faixa_kpis(r: dict, anterior: dict | None, lucro: dict | None = None) -> str:
     ant = anterior or {}
     receita = r["receita"] or 0
 
@@ -120,10 +155,16 @@ def faixa_kpis(r: dict, anterior: dict | None) -> str:
     celulas = [
         ("Pedidos", formatar_inteiro(r["pedidos"]), "pagos no período", _delta(r["pedidos"], ant.get("pedidos")) if anterior else ""),
         ("Ticket médio", formatar_brl(r["ticket_medio"]), "receita ÷ pedidos", _delta(r["ticket_medio"], ant.get("ticket_medio")) if anterior else ""),
-        ("Margem", formatar_brl(r["margem"]), nota_margem, _delta(r["margem"], ant.get("margem")) if anterior else ""),
+        ("Lucro bruto", formatar_brl(r["margem"]), f"margem · {nota_margem}", _delta(r["margem"], ant.get("margem")) if anterior else ""),
         ("Taxas ML", formatar_brl(r["taxas"]), fatia(r["taxas"]), ""),
         ("Frete", formatar_brl(r["frete"]), f"pago pelo vendedor · {fatia(r['frete'])}", ""),
     ]
+    if lucro is not None:
+        celulas.append((
+            "Despesas", formatar_brl(lucro["despesas_total"]),
+            f"anúncios {formatar_brl(lucro['despesas_anuncio'])} · outras {formatar_brl(lucro['despesas_outras'])}",
+            "",
+        ))
     itens = []
     for rotulo, valor, nota, delta in celulas:
         delta_html = f'<dd class="kpi__delta">{delta}</dd>' if delta else ""
@@ -143,9 +184,17 @@ def faixa_kpis(r: dict, anterior: dict | None) -> str:
 
 # ---------------------------------------------------------------- alertas
 
-def alertas(r: dict, quedas: list[dict] | None, prejuizo: list[dict]) -> str:
+def alertas(r: dict, quedas: list[dict] | None, prejuizo: list[dict], lucro: dict | None = None) -> str:
     """Faixa preta com o que pede ação. `quedas=None` significa que a detecção não rodou."""
     itens = []
+    negativo = lucro is not None and lucro["lucro_liquido"] < 0
+    if negativo:
+        itens.append(
+            '<li class="alerta"><span class="alerta__tipo">Lucro</span>'
+            f'<p>Lucro líquido de <strong>{formatar_brl(lucro["lucro_liquido"])}</strong> no período: '
+            f'{formatar_brl(lucro["despesas_total"])} em despesas contra '
+            f'{formatar_brl(lucro["lucro_bruto"])} de lucro bruto.</p></li>'
+        )
     if r["itens_sem_custo"]:
         receita_sem = formatar_brl(r["receita_sem_custo"])
         parte = formatar_pct(100 - r["cobertura_custo_pct"]) if r["cobertura_custo_pct"] is not None else "—"
@@ -166,7 +215,7 @@ def alertas(r: dict, quedas: list[dict] | None, prejuizo: list[dict]) -> str:
             f'<p><strong>{dia_mes(q["dia"])}</strong>: {formatar_brl(q["receita"])}, '
             f'{formatar_pct(q["queda_pct"])} abaixo da média de 28 dias ({formatar_brl(q["media_28d"])}).</p></li>'
         )
-    conta = len(prejuizo) + len(quedas or []) + (1 if r["itens_sem_custo"] else 0)
+    conta = len(prejuizo) + len(quedas or []) + (1 if r["itens_sem_custo"] else 0) + (1 if negativo else 0)
     if quedas and len(quedas) > MAX_QUEDAS_LISTADAS:
         itens.append(
             f'<li class="alerta alerta--mais"><p>e mais {len(quedas) - MAX_QUEDAS_LISTADAS} dia(s) '
@@ -175,9 +224,9 @@ def alertas(r: dict, quedas: list[dict] | None, prejuizo: list[dict]) -> str:
 
     aviso_quedas = "Quedas diárias só são analisadas em períodos de até 1 ano."
     if not itens:
-        nota = "Sem quedas de receita, produtos no prejuízo ou itens sem custo no período."
+        nota = "Sem quedas de receita, prejuízo ou itens sem custo no período."
         if quedas is None:
-            nota = f"Sem produtos no prejuízo ou itens sem custo. {aviso_quedas}"
+            nota = f"Sem prejuízo ou itens sem custo. {aviso_quedas}"
         return f'<p class="tranquilo" role="status">{escape(nota)}</p>'
     if quedas is None:
         itens.append(f'<li class="alerta alerta--mais"><p>{escape(aviso_quedas)}</p></li>')
@@ -254,6 +303,188 @@ def tabela_precos(linhas: list[dict]) -> str:
         f"<tbody>{corpo}</tbody></table>"
     )
     return _rolagem("Posição de preço", tabela)
+
+
+# ---------------------------------------------------------------- lucro e gastos
+
+MAX_VENDAS_VISIVEIS = 15
+MAX_VENDAS_TOTAL = 200
+ROTULO_TIPO_DESPESA = {"anuncio": "Anúncio", "outra": "Outra"}
+
+
+def _menos(valor: float) -> float:
+    """Saída da cascata com sinal negativo, sem gerar −0,0 quando o valor é zero."""
+    return -valor or 0.0
+
+
+def etapas_cascata(lucro: dict, receita_sem_custo: float) -> list[dict]:
+    """Etapas do faturamento ao lucro líquido, só com números de `lucro_periodo`/`resumo`.
+
+    Taxas, frete e custo aparecem juntos: `lucro_periodo` não separa esses valores para a
+    base com custo, e os totais de `resumo` incluem itens sem custo (não fecharia a conta).
+    A etapa é a diferença de apresentação entre o que entrou e o lucro bruto.
+    """
+    faturamento = lucro["faturamento"] or 0
+    bruto = lucro["lucro_bruto"] or 0
+    etapas = [{"rotulo": "Faturamento", "nota": "pedidos pagos", "valor": faturamento, "tipo": "total"}]
+    if receita_sem_custo:
+        etapas.append({
+            "rotulo": "Receita sem custo cadastrado", "nota": "fica fora do lucro até cadastrar o custo",
+            "valor": _menos(receita_sem_custo), "tipo": "fora",
+        })
+    etapas += [
+        {"rotulo": "Taxas ML, frete e custo", "nota": "dos itens com custo cadastrado",
+         "valor": _menos(faturamento - receita_sem_custo - bruto), "tipo": "saida"},
+        {"rotulo": "Lucro bruto", "nota": "receita − taxa − frete rateado − custo", "valor": bruto, "tipo": "total"},
+        {"rotulo": "Anúncios", "nota": "despesas lançadas", "valor": _menos(lucro["despesas_anuncio"]), "tipo": "saida"},
+        {"rotulo": "Outras despesas", "nota": "despesas lançadas", "valor": _menos(lucro["despesas_outras"]), "tipo": "saida"},
+        {"rotulo": "Lucro líquido", "nota": "lucro bruto − despesas", "valor": lucro["lucro_liquido"], "tipo": "final"},
+    ]
+    # posição de cada barra: totais partem do zero, saídas descem a partir do nível anterior
+    nivel = 0.0
+    for e in etapas:
+        if e["tipo"] in ("total", "final"):
+            e["de"], e["ate"] = 0.0, e["valor"]
+            nivel = e["valor"]
+        else:
+            e["de"], e["ate"] = nivel, nivel + e["valor"]
+            nivel = e["ate"]
+    return etapas
+
+
+def cascata(lucro: dict, receita_sem_custo: float) -> str:
+    """Tabela-cascata: cada linha tem a barra da etapa, o valor e a parte do faturamento."""
+    faturamento = lucro["faturamento"] or 0
+    if not faturamento and not lucro["despesas_total"]:
+        return '<p class="vazio">Sem vendas pagas nem despesas no período.</p>'
+
+    etapas = etapas_cascata(lucro, receita_sem_custo)
+    pontos = [0.0] + [v for e in etapas for v in (e["de"], e["ate"])]
+    menor, maior = min(pontos), max(pontos)
+    escala = (maior - menor) or 1.0
+
+    def pos(v: float) -> float:
+        return (v - menor) / escala * 100
+
+    linhas = []
+    for e in etapas:
+        ini, fim = sorted((pos(e["de"]), pos(e["ate"])))
+        tipo = e["tipo"]
+        if tipo == "final" and e["valor"] < 0:
+            tipo = "final-negativo"
+        eh_total = e["tipo"] in ("total", "final")
+        classe_valor = _classe_valor(e["valor"], "num forte") if eh_total else "num"
+        parte = formatar_pct(e["valor"] / faturamento * 100) if faturamento else "—"
+        cabeca = "th" if eh_total else "td"
+        sinal = "" if eh_total else '<span aria-hidden="true">− </span><span class="visualmente-oculto">menos </span>'
+        escopo = ' scope="row"' if eh_total else ""
+        linhas.append(
+            f'<tr class="cascata__linha cascata__linha--{e["tipo"]}">'
+            f'<{cabeca}{escopo} class="cascata__etapa">'
+            f'<span class="cascata__rotulo">{sinal}{escape(e["rotulo"])}</span>'
+            f'<span class="cascata__nota">{escape(e["nota"])}</span>'
+            f'<span class="cascata__trilho" style="--zero:{pos(0):.2f}%" aria-hidden="true">'
+            f'<span class="cascata__barra cascata__barra--{tipo}" style="--ini:{ini:.2f}%;--tam:{fim - ini:.2f}%"></span>'
+            f"</span></{cabeca}>"
+            f'<td class="{classe_valor}">{escape(formatar_brl(e["valor"]))}</td>'
+            f'<td class="num cascata__parte">{parte}</td>'
+            "</tr>"
+        )
+    aviso = f'<p class="cascata__aviso" role="note">{escape(lucro["aviso"])}</p>' if lucro["aviso"] else ""
+    tabela = (
+        '<table class="cascata"><caption class="visualmente-oculto">Do faturamento ao lucro líquido</caption>'
+        '<thead><tr><th scope="col">Etapa</th><th scope="col" class="num">Valor</th>'
+        '<th scope="col" class="num">% fat.</th></tr></thead>'
+        f"<tbody>{''.join(linhas)}</tbody></table>"
+    )
+    return aviso + _rolagem("Do faturamento ao lucro líquido", tabela)
+
+
+def tabela_despesas(despesas: list[dict], lucro: dict) -> str:
+    """Despesas lançadas no período, com o total por categoria no rodapé."""
+    if not despesas:
+        return (
+            '<p class="vazio">Nenhuma despesa lançada no período.<br>'
+            'Lance pelo terminal: <code>python -m src.repo despesa anuncio 120 2026-11-05 Product Ads</code></p>'
+        )
+    corpo = "".join(
+        "<tr>"
+        f'<td class="num data">{escape(data_br(date.fromisoformat(d["data"])))}</td>'
+        f'<td><span class="selo selo--{"melhor" if d["tipo"] == "anuncio" else "neutro"}">'
+        f'{escape(ROTULO_TIPO_DESPESA.get(d["tipo"], str(d["tipo"])))}</span></td>'
+        f'<td class="descricao">{escape(str(d["descricao"]))}</td>'
+        f'<td class="num">{formatar_brl(d["valor"])}</td>'
+        "</tr>"
+        for d in despesas
+    )
+    rodape = (
+        f'<tr><th scope="row" colspan="3">Anúncios</th><td class="num">{formatar_brl(lucro["despesas_anuncio"])}</td></tr>'
+        f'<tr><th scope="row" colspan="3">Outras</th><td class="num">{formatar_brl(lucro["despesas_outras"])}</td></tr>'
+        f'<tr class="total"><th scope="row" colspan="3">Total de despesas</th>'
+        f'<td class="num forte">{formatar_brl(lucro["despesas_total"])}</td></tr>'
+    )
+    tabela = (
+        '<table class="despesas"><thead><tr><th scope="col" class="num">Data</th><th scope="col">Tipo</th>'
+        '<th scope="col">Descrição</th><th scope="col" class="num">Valor</th></tr></thead>'
+        f"<tbody>{corpo}</tbody><tfoot>{rodape}</tfoot></table>"
+    )
+    return _rolagem("Gastos do período", tabela)
+
+
+def _linhas_vendas(vendas: list[dict]) -> str:
+    linhas = []
+    for v in vendas:
+        dia = str(v["data_pedido"])[:10]
+        custo = v["custo"]
+        lucro = v["lucro"]
+        dica_custo = "" if custo is not None else ' title="item sem custo cadastrado"'
+        if lucro is None:
+            celula_lucro = '<td class="num"><span class="selo selo--neutro">sem custo</span></td>'
+        else:
+            celula_lucro = f'<td class="{_classe_valor(lucro, "num forte")}">{formatar_brl(lucro)}</td>'
+        linhas.append(
+            "<tr>"
+            f'<td class="num data">{escape(data_br(date.fromisoformat(dia)))}</td>'
+            f'<td class="pedido">{escape(str(v["pedido_id"]))}</td>'
+            f'<td class="num">{formatar_brl(v["receita"])}</td>'
+            f'<td class="num">{formatar_brl(v["taxas"])}</td>'
+            f'<td class="num">{formatar_brl(v["frete"])}</td>'
+            f'<td class="num"{dica_custo}>{formatar_brl(custo)}</td>'
+            f"{celula_lucro}"
+            "</tr>"
+        )
+    return "".join(linhas)
+
+
+def _tabela_vendas(vendas: list[dict]) -> str:
+    return (
+        '<table class="vendas"><thead><tr><th scope="col" class="num">Data</th><th scope="col">Pedido</th>'
+        '<th scope="col" class="num">Receita</th><th scope="col" class="num">Taxas</th>'
+        '<th scope="col" class="num">Frete</th><th scope="col" class="num">Custo</th>'
+        '<th scope="col" class="num">Lucro</th></tr></thead>'
+        f"<tbody>{_linhas_vendas(vendas)}</tbody></table>"
+    )
+
+
+def tabela_vendas(vendas: list[dict]) -> str:
+    """Lucro por venda: as mais recentes à vista, o resto num <details> (sem JavaScript)."""
+    if not vendas:
+        return '<p class="vazio">Nenhuma venda paga no período.</p>'
+    visiveis = vendas[:MAX_VENDAS_VISIVEIS]
+    resto = vendas[MAX_VENDAS_VISIVEIS:MAX_VENDAS_TOTAL]
+    html = _rolagem("Lucro por venda", _tabela_vendas(visiveis))
+    if resto:
+        cortadas = len(vendas) - MAX_VENDAS_TOTAL
+        nota = (
+            f'<p class="vendas__corte">Mostrando {formatar_inteiro(MAX_VENDAS_TOTAL)} de '
+            f"{formatar_inteiro(len(vendas))} vendas; reduza o período para ver as demais.</p>"
+            if cortadas > 0 else ""
+        )
+        html += (
+            f'<details class="mais"><summary>Ver mais {formatar_inteiro(len(resto))} venda(s)</summary>'
+            f'{_rolagem("Lucro por venda, demais vendas", _tabela_vendas(resto))}{nota}</details>'
+        )
+    return html
 
 
 def secao(numero: str, id_: str, titulo: str, apoio: str, conteudo: str, classe: str = "") -> str:

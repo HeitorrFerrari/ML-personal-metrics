@@ -4,7 +4,7 @@ from datetime import date
 from html import escape
 from pathlib import Path
 
-from src import metrics
+from src import metrics, repo
 from src.anomalias import detectar_anomalias
 from src.painel import blocos
 from src.painel.formato import data_br
@@ -28,14 +28,16 @@ def _css() -> str:
 
 
 def coletar_dados(inicio: date, fim: date) -> dict:
-    """Tudo o que a página mostra, vindo só de `src.metrics` e `src.anomalias`."""
+    """Tudo o que a página mostra, vindo só de `src.metrics`, `src.repo` e `src.anomalias`."""
     desde, ate = intervalo_metrics(inicio, fim)
     try:
         ant_inicio, ant_fim = periodo_anterior(inicio, fim)
-        anterior = metrics.resumo(*intervalo_metrics(ant_inicio, ant_fim))
+        intervalo_ant = intervalo_metrics(ant_inicio, ant_fim)
+        anterior = metrics.resumo(*intervalo_ant)
+        lucro_anterior = metrics.lucro_periodo(*intervalo_ant)
     except OverflowError:  # período começando perto de 0001-01-01
         ant_inicio = ant_fim = None
-        anterior = None
+        anterior = lucro_anterior = None
     quedas = detectar_anomalias(desde, ate) if total_dias(inicio, fim) <= MAX_DIAS_ANOMALIAS else None
     return {
         "resumo": metrics.resumo(desde, ate),
@@ -46,6 +48,10 @@ def coletar_dados(inicio: date, fim: date) -> dict:
         "prejuizo": metrics.produtos_prejuizo(desde, ate),
         "precos": metrics.posicao_preco(),
         "quedas": quedas,
+        "lucro": metrics.lucro_periodo(desde, ate),
+        "lucro_anterior": lucro_anterior,
+        "vendas": metrics.lucro_por_venda(desde, ate),
+        "despesas": repo.listar_despesas(desde, ate),
     }
 
 
@@ -90,26 +96,44 @@ def renderizar_pagina(params: dict[str, list[str]] | None = None, hoje: date | N
         "01", "t-receita", "Receita diária", periodo_txt, conteudo_grafico,
         "secao--grafico",
     )
+    lucro = d["lucro"]
+    cascata = blocos.secao(
+        "02", "t-lucro", "Do faturamento ao lucro líquido", periodo_txt,
+        blocos.cascata(lucro, r["receita_sem_custo"]), "secao--lucro",
+    )
+    gastos = blocos.secao(
+        "03", "t-gastos", "Gastos do período", "Anúncios e outras despesas lançadas",
+        blocos.tabela_despesas(d["despesas"], lucro), "secao--gastos",
+    )
+    vendas = blocos.secao(
+        "04", "t-vendas", "Lucro por venda", "Receita − taxa ML − frete rateado − custo, por pedido pago",
+        blocos.tabela_vendas(d["vendas"]), "secao--vendas",
+    )
     top = blocos.secao(
-        "02", "t-top", "Produtos mais vendidos", "Top 10 por receita no período",
+        "05", "t-top", "Produtos mais vendidos", "Top 10 por receita no período",
         blocos.tabela_top(d["top"], r["receita"]),
     )
     precos = blocos.secao(
-        "03", "t-precos", "Posição de preço", "Seu preço atual contra a última coleta de concorrentes",
+        "06", "t-precos", "Posição de preço", "Seu preço atual contra a última coleta de concorrentes",
         blocos.tabela_precos(d["precos"]),
     )
 
     corpo = f"""{blocos.cabecalho(inicio, fim, hoje)}
 <main id="conteudo" class="folha">
   {blocos.linha_periodo(inicio, fim, hoje)}
-  {blocos.heroi(r, d["anterior"], periodo_ant_txt)}
-  {blocos.faixa_kpis(r, d["anterior"])}
-  {blocos.alertas(r, d["quedas"], d["prejuizo"])}
+  {blocos.heroi(r, d["anterior"], periodo_ant_txt, lucro, d["lucro_anterior"])}
+  {blocos.faixa_kpis(r, d["anterior"], lucro)}
+  {blocos.alertas(r, d["quedas"], d["prejuizo"], lucro)}
   {grafico}
+  <div class="financeiro">{cascata}{gastos}</div>
+  {vendas}
   <div class="duas-colunas">{top}{precos}</div>
   <footer class="colofao">
     <p>Venda = pedido pago. Margem = receita − taxa ML − frete rateado − custo vigente na data do pedido;
-    só itens com custo cadastrado entram. Variações comparam com o período anterior de mesmo tamanho.</p>
+    só itens com custo cadastrado entram. Lucro bruto = margem; lucro líquido = lucro bruto − despesas
+    (anúncios e outras) com data no período. Variações comparam com o período anterior de mesmo tamanho.</p>
+    <p>Custos e despesas são lançados pelo terminal: <code>python -m src.repo &lt;produto_id&gt; &lt;custo&gt; [AAAA-MM-DD]</code>
+    e <code>python -m src.repo despesa &lt;anuncio|outra&gt; &lt;valor&gt; &lt;AAAA-MM-DD&gt; &lt;descrição&gt;</code>.</p>
     <p>Dados locais do último sync. Valores em R$.</p>
   </footer>
 </main>"""

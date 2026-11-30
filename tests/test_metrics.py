@@ -100,6 +100,55 @@ class TestMetrics(BancoTemporario):
     def test_produtos_prejuizo_periodo_vazio(self):  # B4
         self.assertEqual(m.produtos_prejuizo("2030-01-01", "2030-02-01"), [])
 
+    def _despesas(self):
+        import src.repo as repo
+
+        repo.adicionar_despesa("anuncio", 30, "2026-10-10", "Product Ads outubro")
+        repo.adicionar_despesa("outra", 20, "2026-10-15", "Embalagem")
+        repo.adicionar_despesa("outra", 25, "2026-11-01", "Fora do período")
+
+    def test_lucro_por_venda_custo_e_lucro_so_com_custo_completo(self):  # etapa 4
+        vendas = m.lucro_por_venda()
+        self.assertEqual([v["pedido_id"] for v in vendas], ["2", "1"])  # mais recente primeiro
+        pedido1, pedido2 = vendas[1], vendas[0]
+        # pedido 1: A 100 − taxa 10 − custo 50 = 40
+        self.assertEqual((pedido1["receita"], pedido1["custo"], pedido1["lucro"]), (100, 50, 40))
+        # pedido 2 tem B sem custo: custo e lucro saem None, nunca 0
+        self.assertEqual((pedido2["receita"], pedido2["custo"], pedido2["lucro"]), (230, None, None))
+        self.assertNotIn("comprador_id", pedido1)
+
+    def test_lucro_por_venda_com_todos_os_custos(self):  # etapa 4
+        import src.repo as repo
+
+        repo.adicionar_custo("B", 10, "2026-01-01")
+        pedido2 = m.lucro_por_venda("2026-10-01", "2026-10-31")[0]
+        # A: 200 − 20 − 120 = 60; B: 30 − 3 − 10 = 17
+        self.assertEqual((pedido2["custo"], pedido2["lucro"]), (130, 77))
+
+    def test_lucro_periodo_desconta_despesas_e_avisa_cobertura_parcial(self):  # etapa 4
+        self._despesas()
+        p = m.lucro_periodo("2026-10-01", "2026-10-31")
+        self.assertEqual((p["faturamento"], p["lucro_bruto"]), (230, 60))  # só A tem custo em outubro
+        self.assertEqual((p["despesas_anuncio"], p["despesas_outras"]), (30, 20))
+        self.assertEqual(p["lucro_liquido"], 10)  # 60 − 50
+        self.assertLess(p["cobertura_custo_pct"], 100)
+        self.assertIn("Lucro parcial", p["aviso"])
+
+    def test_lucro_periodo_sem_aviso_com_cobertura_total(self):  # etapa 4
+        import src.repo as repo
+
+        self._despesas()
+        repo.adicionar_custo("B", 10, "2026-01-01")
+        p = m.lucro_periodo()
+        self.assertEqual((p["faturamento"], p["lucro_bruto"]), (330, 117))
+        self.assertEqual(p["despesas_total"], 75)  # inclui a de 2026-11-01
+        self.assertEqual(p["lucro_liquido"], 42)
+        self.assertEqual((p["cobertura_custo_pct"], p["aviso"]), (100.0, None))
+
+    def test_lucro_periodo_sem_vendas_e_sem_erro(self):  # etapa 4
+        p = m.lucro_periodo("2030-01-01", "2030-02-01")
+        self.assertEqual((p["faturamento"], p["lucro_liquido"], p["cobertura_custo_pct"]), (0, 0, None))
+
 
 class TestPrejuizoSemCusto(BancoTemporario):
     def test_sem_custo_cadastrado_devolve_lista_vazia(self):  # B4

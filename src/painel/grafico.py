@@ -6,7 +6,8 @@ from html import escape
 from src.painel.formato import dia_mes, formatar_brl, formatar_brl_curto, formatar_inteiro
 
 LARGURA, ALTURA = 800, 260
-M_ESQ, M_DIR, M_TOPO, M_BASE = 56, 8, 16, 28
+# margem esquerda cabe rótulos como "R$ 999,9 mil" em 9px mono sem cortar o "R"
+M_ESQ, M_DIR, M_TOPO, M_BASE = 80, 8, 16, 28
 LIMITE_DIAS_COMPLETOS = 366
 ATRASO_MAXIMO_BARRAS = 60  # barras além disso entram juntas, para a animação não se arrastar
 

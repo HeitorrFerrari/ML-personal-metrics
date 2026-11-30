@@ -163,21 +163,25 @@ def alertas(r: dict, quedas: list[dict] | None, prejuizo: list[dict]) -> str:
             f'<p><strong>{dia_mes(q["dia"])}</strong>: {formatar_brl(q["receita"])}, '
             f'{formatar_pct(q["queda_pct"])} abaixo da média de 28 dias ({formatar_brl(q["media_28d"])}).</p></li>'
         )
+    conta = len(prejuizo) + len(quedas or []) + (1 if r["itens_sem_custo"] else 0)
     if quedas and len(quedas) > MAX_QUEDAS_LISTADAS:
         itens.append(
             f'<li class="alerta alerta--mais"><p>e mais {len(quedas) - MAX_QUEDAS_LISTADAS} dia(s) '
             "com queda, destacados em preto no gráfico.</p></li>"
         )
 
+    aviso_quedas = "Quedas diárias só são analisadas em períodos de até 1 ano."
     if not itens:
         nota = "Sem quedas de receita, produtos no prejuízo ou itens sem custo no período."
         if quedas is None:
-            nota = "Sem produtos no prejuízo ou itens sem custo. Quedas diárias só são analisadas em períodos de até 1 ano."
+            nota = f"Sem produtos no prejuízo ou itens sem custo. {aviso_quedas}"
         return f'<p class="tranquilo" role="status">{escape(nota)}</p>'
+    if quedas is None:
+        itens.append(f'<li class="alerta alerta--mais"><p>{escape(aviso_quedas)}</p></li>')
 
     return (
         '<section class="alertas" aria-labelledby="t-alertas">'
-        f'<h2 id="t-alertas" class="alertas__titulo">Atenção <span class="alertas__conta">{len(itens)}</span></h2>'
+        f'<h2 id="t-alertas" class="alertas__titulo">Atenção <span class="alertas__conta">{conta}</span></h2>'
         f'<ul class="alertas__lista">{"".join(itens)}</ul></section>'
     )
 

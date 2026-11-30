@@ -230,14 +230,15 @@ a { color: var(--azul); }
   gap: .25rem 2.5rem;
   padding: 2.25rem 0 1.75rem;
 }
-.heroi .rotulo { grid-area: rotulo; color: var(--azul); }
+.heroi .rotulo { grid-area: rotulo; color: var(--azul); margin-bottom: .9rem; }
 .heroi__valor {
   grid-area: valor;
   margin: 0;
   font-family: var(--fonte-numero);
   font-size: clamp(3.2rem, 11vw, 9rem);
   font-weight: 700;
-  line-height: .86;
+  line-height: .9;
+  padding-top: .08em;
   letter-spacing: -.01em;
   font-variant-numeric: tabular-nums lining-nums;
   white-space: nowrap;
@@ -389,24 +390,26 @@ a { color: var(--azul); }
 }
 .secao__apoio { margin: 0; font-size: .82rem; color: var(--tinta-suave); }
 
-.duas-colunas {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 0 2.5rem;
+/* as duas tabelas têm 6 colunas; lado a lado só em telas bem largas */
+.duas-colunas { display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1600px) {
+  :root { --largura: 1520px; }
+  .duas-colunas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 2.5rem; }
 }
 
 /* gráfico */
-.grafico { display: block; width: 100%; height: auto; overflow: visible; }
+.grafico-rolagem { overflow-x: auto; }
+.grafico { display: block; width: 100%; min-width: 640px; height: auto; overflow: visible; }
 .grafico .grade { stroke: var(--linha-suave); stroke-width: 1; stroke-dasharray: 2 4; }
 .grafico .base  { stroke: var(--linha); stroke-width: 1.5; }
-.grafico .eixo  { fill: var(--tinta-suave); font: 11px var(--fonte-mono); }
+.grafico .eixo  { fill: var(--tinta-suave); font: 9px var(--fonte-mono); }
 .grafico .barra { fill: var(--azul); transform-box: fill-box; transform-origin: 50% 100%; }
 .grafico .barra:hover { fill: var(--azul-fundo); }
 .grafico .barra--queda { fill: var(--tinta); }
 .grafico .media { stroke: var(--tinta); stroke-width: 1.25; stroke-dasharray: 6 4; }
 .grafico .media__rotulo {
   fill: var(--tinta);
-  font: 600 11px var(--fonte-mono);
+  font: 600 9.5px var(--fonte-mono);
   paint-order: stroke;
   stroke: var(--papel);
   stroke-width: 4px;
@@ -542,7 +545,6 @@ tbody tr:hover td { background: var(--azul-claro); }
   .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .kpi:nth-child(4) { border-left: 0; padding-left: 0; }
   .kpi:nth-child(n + 4) { border-top: 1px solid var(--linha-suave); }
-  .duas-colunas { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 760px) {
@@ -554,6 +556,7 @@ tbody tr:hover td { background: var(--azul-claro); }
   .kpi:nth-child(odd) { padding-left: 0; }
   .kpi:nth-child(even) { border-left: 1px solid var(--linha-suave); }
   .kpi:nth-child(-n + 2) { border-top: 0; }
+  .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; border-left: 0; padding-left: 0; }
   .regua__fim { margin-left: 0; }
   .alerta { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
   .periodo, .periodo__datas { width: 100%; }

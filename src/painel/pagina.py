@@ -74,7 +74,8 @@ def renderizar_pagina(params: dict[str, list[str]] | None = None, hoje: date | N
 
     grafico = blocos.secao(
         "01", "t-receita", "Receita diária", periodo_txt,
-        grafico_receita(d["diaria"], inicio, fim, dias_queda)
+        '<div class="grafico-rolagem" role="region" aria-label="Gráfico de receita diária" tabindex="0">'
+        + grafico_receita(d["diaria"], inicio, fim, dias_queda) + "</div>"
         + '<p class="legenda"><span class="legenda__item legenda__item--venda">receita do dia</span>'
           '<span class="legenda__item legenda__item--media">média do período</span>'
           '<span class="legenda__item legenda__item--queda">queda &gt; 50% vs. 28 dias</span></p>',

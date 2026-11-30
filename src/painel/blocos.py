@@ -110,7 +110,10 @@ def faixa_kpis(r: dict, anterior: dict | None) -> str:
         return f"{formatar_pct(valor / receita * 100)} da receita" if receita else "sem receita no período"
 
     if r["margem_pct"] is not None:
-        nota_margem = f"{formatar_pct(r['margem_pct'])} sobre {formatar_pct(r['cobertura_custo_pct'])} da receita com custo"
+        nota_margem = (
+            f"{formatar_pct(r['margem_pct'])} da receita com custo · "
+            f"custo cobre {formatar_pct(r['cobertura_custo_pct'])} da receita"
+        )
     else:
         nota_margem = "sem custos cadastrados"
 

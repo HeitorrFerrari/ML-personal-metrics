@@ -125,13 +125,14 @@ a { color: var(--cor-primaria); }
 /* KPIs */
 .kpis {
   display: grid; gap: var(--espaco);
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0; padding: 0;
 }
+@media (min-width: 720px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .kpi { display: flex; flex-direction: column; gap: .35rem; margin: 0; }
 .kpi dt { font-size: .8rem; font-weight: 500; color: var(--cor-texto-suave); text-transform: uppercase; letter-spacing: .04em; }
-.kpi dd { margin: 0; font-size: 1.6rem; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.kpi .kpi__nota { font-size: .8rem; font-weight: 400; color: var(--cor-texto-suave); letter-spacing: 0; }
+.kpi dd { margin: 0; white-space: nowrap; font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem); font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.kpi .kpi__nota { white-space: normal; font-size: .8rem; font-weight: 400; color: var(--cor-texto-suave); letter-spacing: 0; }
 .kpi--destaque { background: var(--azul-600); border-color: var(--azul-600); color: var(--branco); }
 .kpi--destaque dt, .kpi--destaque .kpi__nota { color: var(--azul-100); }
 
@@ -171,5 +172,5 @@ tbody tr:hover { background: var(--azul-50); }
 
 @media (max-width: 520px) {
   .duas-colunas { grid-template-columns: 1fr; }
-  .kpi dd { font-size: 1.35rem; }
+  .kpis { grid-template-columns: 1fr; }
 }

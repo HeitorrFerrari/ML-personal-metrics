@@ -4,7 +4,7 @@ Contexto compartilhado por todos os agentes (backend-engineer, ai-engineer, prod
 
 ## O que é
 
-Coletor de métricas de um vendedor do Mercado Livre. Sincroniza pedidos e anúncios pela API do ML, guarda em SQLite e calcula KPIs (receita, ticket médio, taxas, frete, margem, posição de preço contra concorrentes). Python puro, sem framework web ainda.
+Coletor de métricas de um vendedor do Mercado Livre. Sincroniza pedidos e anúncios pela API do ML, guarda em SQLite e calcula KPIs (receita, ticket médio, taxas, frete, margem, posição de preço contra concorrentes). Python puro, sem framework web: o painel é HTML servido pela biblioteca padrão.
 
 ## Mapa do código
 
@@ -18,7 +18,9 @@ Coletor de métricas de um vendedor do Mercado Livre. Sincroniza pedidos e anún
 | `src/repo.py` | Dados do vendedor que não vêm do ML: custos por produto com vigência. |
 | `src/metrics.py` | KPIs via CTE `_linhas_cte()`: `resumo`, `receita_diaria`, `top_produtos`, `posicao_preco`. |
 | `src/scheduler.py` | Loop de jobs (pedidos 15 min, anúncios 24 h) com lock `fcntl`; `--once` para cron. |
-| `main.py` | Inicia o scheduler. `app.py` está vazio. |
+| `src/dashboard.py` | Renderiza o painel HTML só a partir de `src.metrics` (sem regra de negócio). Tokens de cor/estilo em `src/static/dashboard.css`. |
+| `app.py` | Servidor local do painel (`http.server`, sem dependências): `python app.py [--porta 8000]`. |
+| `main.py` | Inicia o scheduler. |
 | `tests/` | `unittest`. `tests/base.py::BancoTemporario` cria um banco descartável por teste e nunca toca `data/app.db`. |
 
 ## Tabelas

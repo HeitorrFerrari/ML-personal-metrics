@@ -217,9 +217,10 @@ def _cabecalho(inicio: date, fim: date, hoje: date) -> str:
     atalhos = []
     for n in ATALHOS_DIAS:
         atual = fim == hoje and (fim - inicio).days + 1 == n
+        marcado = ' aria-current="true"' if atual else ""
         atalhos.append(
-            f'<a class="atalho" href="?dias={n}"'
-            f'{" aria-current=\"true\"" if atual else ""}>{n}d</a>'
+            f'<a class="atalho" href="?dias={n}"{marcado} '
+            f'aria-label="Últimos {n} dias">{n}d</a>'
         )
     return f"""
 <header class="topo">

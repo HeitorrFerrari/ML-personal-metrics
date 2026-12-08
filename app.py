@@ -14,6 +14,7 @@ from src.painel import renderizar_erro, renderizar_pagina
 from src.db import init_db
 from src.log import configurar_logging
 
+
 logger = logging.getLogger(__name__)
 
 

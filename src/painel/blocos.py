@@ -568,3 +568,17 @@ def _equilibrio(unidades: int | None) -> str:
 
 def _linha_rentabilidade(l: dict, est: dict | None) -> str:
     vendeu = l["unidades"] > 0
+    return (
+        "<tr>"
+        f"{_celula_produto(l, est)}"
+        f'<td class="num">{formatar_inteiro(l["unidades"])}</td>'
+        f'<td class="num">{formatar_brl(l["receita"])}</td>'
+        f"{_celula_estoque(est)}{_celula_custo_medio(est)}"
+        f'{_celula_lucro(l["lucro_bruto"], vendeu)}'
+        f'<td class="num">{formatar_brl(l["ads"])}</td>'
+        f'{_celula_lucro(l["lucro_apos_ads"], vendeu)}'
+        f'<td class="num">{formatar_pct(l["acos_pct"])}</td>'
+        f'<td class="num">{formatar_pct(l["acos_maximo_pct"])}</td>'
+        f'<td class="num">{_equilibrio(l["ponto_equilibrio_unidades"])}</td>'
+        "</tr>"
+    )

@@ -118,3 +118,9 @@ class TestPaginaComRentabilidade(BancoTemporario):
     def test_sem_dado_sensivel_nem_script_nem_formulario_de_escrita(self):
         html = renderizar_pagina(OUTUBRO, HOJE)
         self.assertNotIn("comprador-secreto", html)
+        self.assertNotIn("<script", html)
+        self.assertNotIn('method="post"', html.lower())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -545,3 +545,9 @@ def _celula_lucro(valor: float | None, vendeu: bool) -> str:
 def _celula_estoque(est: dict | None) -> str:
     if not est or not est["comprado"]:
         return '<td class="num" title="sem lote de compra cadastrado">—</td>'
+    return f'<td class="{_classe_valor(est["quantidade"], "num")}">{formatar_inteiro(est["quantidade"])}</td>'
+
+
+def _celula_custo_medio(est: dict | None) -> str:
+    if not est or est["custo_medio"] is None:
+        return _sem_valor("sem custo")

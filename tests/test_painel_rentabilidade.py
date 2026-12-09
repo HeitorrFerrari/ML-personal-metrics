@@ -13,3 +13,9 @@ HOJE = date(2026, 10, 31)
 OUTUBRO = {"desde": ["2026-10-01"], "ate": ["2026-10-31"]}
 
 
+def _linha(**extra) -> dict:
+    base = {
+        "produto_id": "A", "titulo": "Fone", "unidades": 5, "receita": 125.0, "custo": 80.0,
+        "lucro_bruto": 45.0, "lucro_por_unidade": 9.0, "ads": 114.44, "lucro_apos_ads": -69.44,
+        "acos_pct": 91.6, "acos_maximo_pct": 36.0, "ponto_equilibrio_unidades": 13, "aviso": None,
+    }

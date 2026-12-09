@@ -1,6 +1,6 @@
 """Página completa do painel: coleta os dados em `src.metrics` e monta o HTML."""
 
-from datetime import date
+from datetime import date, timedelta
 from html import escape
 from pathlib import Path
 
@@ -27,9 +27,11 @@ def _css() -> str:
     return CSS_PATH.read_text(encoding="utf-8")
 
 
-def coletar_dados(inicio: date, fim: date) -> dict:
+def coletar_dados(inicio: date, fim: date, hoje: date | None = None) -> dict:
     """Tudo o que a página mostra, vindo só de `src.metrics`, `src.repo` e `src.anomalias`."""
     desde, ate = intervalo_metrics(inicio, fim)
+    ontem = (hoje or date.today()) - timedelta(days=1)
+    rentabilidade = metrics.rentabilidade_produto(desde, ate)
     try:
         ant_inicio, ant_fim = periodo_anterior(inicio, fim)
         intervalo_ant = intervalo_metrics(ant_inicio, ant_fim)
@@ -52,6 +54,7 @@ def coletar_dados(inicio: date, fim: date) -> dict:
         "lucro_anterior": lucro_anterior,
         "vendas": metrics.lucro_por_venda(desde, ate),
         "despesas": repo.listar_despesas(desde, ate),
+        "rentabilidade": rentabilidade,
     }
 
 

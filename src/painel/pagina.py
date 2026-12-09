@@ -116,6 +116,11 @@ def renderizar_pagina(params: dict[str, list[str]] | None = None, hoje: date | N
         "04", "t-vendas", "Lucro por venda", "Receita − taxa ML − frete rateado − custo, por pedido pago",
         blocos.tabela_vendas(d["vendas"]), "secao--vendas",
     )
+    rentabilidade = blocos.secao(
+        "05", "t-rentab", "Rentabilidade por produto",
+        "Custo médio dos lotes de compra; ADS lançado por produto",
+        blocos.tabela_rentabilidade(d["rentabilidade"], d["estoques"]), "secao--rentab",
+    )
     top = blocos.secao(
         "05", "t-top", "Produtos mais vendidos", "Top 10 por receita no período",
         blocos.tabela_top(d["top"], r["receita"]),

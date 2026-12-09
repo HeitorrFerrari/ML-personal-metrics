@@ -26,3 +26,10 @@ def _linha(**extra) -> dict:
 def _estoque(**extra) -> dict:
     base = {"produto_id": "A", "comprado": 70, "vendidas": 5, "quantidade": 65,
             "custo_medio": 16.0, "valor_parado": 1040.0, "aviso": None}
+    base.update(extra)
+    return base
+
+
+class TestTabelaRentabilidade(unittest.TestCase):
+    def test_mostra_lucro_ads_acos_e_equilibrio(self):
+        html = blocos.tabela_rentabilidade([_linha()], {"A": _estoque()})

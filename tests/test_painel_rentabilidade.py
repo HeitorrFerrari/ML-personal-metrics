@@ -70,3 +70,8 @@ class TestResumoOntem(unittest.TestCase):
     def test_resumo_igual_ao_log_do_scheduler(self):
         r = {"receita": 49.9, "pedidos": 1, "margem": 14.31, "margem_pct": 28.7,
              "cobertura_custo_pct": 100.0}
+        html = blocos.resumo_ontem(r, [{"titulo": "Cabo", "margem": -2.0}], date(2026, 10, 30))
+        self.assertIn("30/10/2026", html)
+        self.assertIn("R$ 49,90", html)
+        self.assertIn("R$ 14,31", html)
+        self.assertIn("custo cobre 100,0%", html)

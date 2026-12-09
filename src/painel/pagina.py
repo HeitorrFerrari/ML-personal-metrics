@@ -55,6 +55,10 @@ def coletar_dados(inicio: date, fim: date, hoje: date | None = None) -> dict:
         "vendas": metrics.lucro_por_venda(desde, ate),
         "despesas": repo.listar_despesas(desde, ate),
         "rentabilidade": rentabilidade,
+        "estoques": {l["produto_id"]: repo.estoque_produto(l["produto_id"]) for l in rentabilidade},
+        "ontem": ontem,
+        "resumo_ontem": metrics.resumo(*intervalo_metrics(ontem, ontem)),
+        "prejuizo_ontem": metrics.produtos_prejuizo(*intervalo_metrics(ontem, ontem)),
     }
 
 
@@ -79,7 +83,7 @@ def renderizar_pagina(params: dict[str, list[str]] | None = None, hoje: date | N
     """HTML completo do painel para a query string recebida."""
     hoje = hoje or date.today()
     inicio, fim = periodo_da_consulta(params or {}, hoje)
-    d = coletar_dados(inicio, fim)
+    d = coletar_dados(inicio, fim, hoje)
     r = d["resumo"]
 
     periodo_txt = f"{data_br(inicio)} a {data_br(fim)}"

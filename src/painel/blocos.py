@@ -539,3 +539,9 @@ def _sem_valor(texto: str) -> str:
 def _celula_lucro(valor: float | None, vendeu: bool) -> str:
     if valor is None:
         return _sem_valor("sem custo" if vendeu else "sem venda")
+    return f'<td class="{_classe_valor(valor, "num forte")}">{formatar_brl(valor)}</td>'
+
+
+def _celula_estoque(est: dict | None) -> str:
+    if not est or not est["comprado"]:
+        return '<td class="num" title="sem lote de compra cadastrado">—</td>'

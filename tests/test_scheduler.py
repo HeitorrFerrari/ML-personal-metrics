@@ -53,5 +53,10 @@ class TestResumoDiario(BancoTemporario):
 
     def test_janela_e_ontem_ate_hoje(self):
         vazio = {"receita": 0, "pedidos": 0, "margem": 0, "cobertura_custo_pct": None}
+        with patch.object(s, "resumo", return_value=vazio) as rs, \
+             patch.object(s, "produtos_prejuizo", return_value=[]) as pp, \
+             self.assertLogs("src.scheduler", "INFO"):
+            s.resumo_diario()
+        hoje = date.today()
 if __name__ == "__main__":
     unittest.main()

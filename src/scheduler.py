@@ -13,8 +13,13 @@ from datetime import date, timedelta
 from src.db import DB_PATH, init_db
 from src.ingest import sync_anuncios, sync_pedidos
 from src.log import configurar_logging
+from src.metrics import produtos_prejuizo, resumo
 
 log = logging.getLogger(__name__)
+
+
+def resumo_diario() -> None:
+    """Loga o resumo de ontem: receita, margem, cobertura de custo e produtos em prejuízo."""
 
 # (nome, função, intervalo em segundos)
 JOBS = [

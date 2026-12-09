@@ -38,3 +38,10 @@ class TestTabelaRentabilidade(unittest.TestCase):
         self.assertIn("R$ 45,00", html)
         self.assertIn('class="num forte negativo">−R$ 69,44', html)
         self.assertIn("91,6%", html)
+        self.assertIn("36,0%", html)
+        self.assertIn("13 unid.", html)
+
+    def test_produto_sem_lote_mostra_sem_custo_nunca_zero(self):
+        linha = _linha(custo=None, lucro_bruto=None, lucro_apos_ads=None, lucro_por_unidade=None,
+                       acos_maximo_pct=None, ponto_equilibrio_unidades=None,
+                       aviso="5 venda(s) sem lote de compra: lucro não calculado.")

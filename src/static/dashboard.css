@@ -542,6 +542,11 @@ a { color: var(--azul); }
 .ontem__lista { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; margin: 0; }
 .ontem__item { display: flex; align-items: baseline; gap: .5rem; }
 .ontem__valor { margin: 0; font-family: var(--fonte-mono); font-size: .85rem; font-variant-numeric: tabular-nums; }
+
+/* rentabilidade por produto */
+.rentab .produto { min-width: 12rem; }
+.rentab__aviso { display: block; margin-top: .2rem; font-size: .72rem; font-weight: 400; color: var(--tinta-suave); }
+
 code { font-family: var(--fonte-mono); font-size: .9em; overflow-wrap: anywhere; }
 .vazio code { display: inline-block; margin-top: .4rem; padding: .1rem .4rem; background: var(--papel-2); color: var(--tinta); }
 
@@ -684,6 +689,8 @@ tbody tr:hover td { background: var(--azul-claro); }
   .secao--grafico { animation-delay: .3s; }
   .secao--lucro, .secao--gastos { animation-delay: .36s; }
   .secao--vendas { animation-delay: .4s; }
+  .ontem { animation: surgir .6s var(--curva) both; animation-delay: .28s; }
+  .secao--rentab { animation-delay: .44s; }
   .duas-colunas .secao:first-child { animation-delay: .4s; }
   .duas-colunas .secao:last-child  { animation-delay: .48s; }
   .colofao  { animation-delay: .55s; }

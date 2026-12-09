@@ -521,3 +521,11 @@ def resumo_ontem(r: dict, prejuizo: list[dict], ontem: date) -> str:
         f'<h2 id="t-ontem" class="ontem__titulo">Ontem <span>{data_br(ontem)}</span></h2>'
         f'<dl class="ontem__lista">{itens}</dl></section>'
     )
+
+
+# ---------------------------------------------------------------- rentabilidade por produto
+
+COLUNAS_RENTABILIDADE = (
+    "Unid.", "Receita", "Estoque", "Custo médio", "Lucro bruto",
+    "ADS", "Lucro após ADS", "ACOS", "ACOS máx.", "Equilíbrio",
+)

@@ -563,3 +563,8 @@ def _celula_produto(l: dict, est: dict | None) -> str:
 def _equilibrio(unidades: int | None) -> str:
     if unidades is None:
         return "—"
+    return f"{formatar_inteiro(unidades)} unid."
+
+
+def _linha_rentabilidade(l: dict, est: dict | None) -> str:
+    vendeu = l["unidades"] > 0

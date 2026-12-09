@@ -103,3 +103,8 @@ class TestPaginaComRentabilidade(BancoTemporario):
 
     def test_secao_de_rentabilidade_com_dados_do_banco(self):
         html = renderizar_pagina(OUTUBRO, HOJE)
+        self.assertIn("Rentabilidade por produto", html)
+        self.assertIn("R$ 14,31", html)  # 49,90 − 5,74 − 13,85 − 16,00
+        self.assertIn("−R$ 100,13", html)  # 14,31 − 114,44
+        self.assertIn(">69<", html)  # 70 comprados − 1 vendido
+        self.assertIn("sem custo</span>", html)  # B sem lote

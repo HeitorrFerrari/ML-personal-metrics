@@ -551,3 +551,8 @@ def _celula_estoque(est: dict | None) -> str:
 def _celula_custo_medio(est: dict | None) -> str:
     if not est or est["custo_medio"] is None:
         return _sem_valor("sem custo")
+    return f'<td class="num">{formatar_brl(est["custo_medio"])}</td>'
+
+
+def _celula_produto(l: dict, est: dict | None) -> str:
+    avisos = [a for a in (l["aviso"], (est or {}).get("aviso")) if a]

@@ -98,3 +98,8 @@ class TestPaginaComRentabilidade(BancoTemporario):
             INSERT INTO despesas (tipo,descricao,valor,data,produto_id) VALUES
                 ('anuncio','ADS do fone',114.44,'2026-10-10','A');
             """)
+        conn.close()
+        repo.adicionar_compra("A", 70, 16.0, "2026-01-01")
+
+    def test_secao_de_rentabilidade_com_dados_do_banco(self):
+        html = renderizar_pagina(OUTUBRO, HOJE)

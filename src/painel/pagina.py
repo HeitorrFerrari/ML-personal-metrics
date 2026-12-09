@@ -1,6 +1,6 @@
 """Página completa do painel: coleta os dados em `src.metrics` e monta o HTML."""
 
-from datetime import date
+from datetime import date, timedelta
 from html import escape
 from pathlib import Path
 
@@ -27,9 +27,11 @@ def _css() -> str:
     return CSS_PATH.read_text(encoding="utf-8")
 
 
-def coletar_dados(inicio: date, fim: date) -> dict:
+def coletar_dados(inicio: date, fim: date, hoje: date | None = None) -> dict:
     """Tudo o que a página mostra, vindo só de `src.metrics`, `src.repo` e `src.anomalias`."""
     desde, ate = intervalo_metrics(inicio, fim)
+    ontem = (hoje or date.today()) - timedelta(days=1)
+    rentabilidade = metrics.rentabilidade_produto(desde, ate)
     try:
         ant_inicio, ant_fim = periodo_anterior(inicio, fim)
         intervalo_ant = intervalo_metrics(ant_inicio, ant_fim)
@@ -52,6 +54,11 @@ def coletar_dados(inicio: date, fim: date) -> dict:
         "lucro_anterior": lucro_anterior,
         "vendas": metrics.lucro_por_venda(desde, ate),
         "despesas": repo.listar_despesas(desde, ate),
+        "rentabilidade": rentabilidade,
+        "estoques": {l["produto_id"]: repo.estoque_produto(l["produto_id"]) for l in rentabilidade},
+        "ontem": ontem,
+        "resumo_ontem": metrics.resumo(*intervalo_metrics(ontem, ontem)),
+        "prejuizo_ontem": metrics.produtos_prejuizo(*intervalo_metrics(ontem, ontem)),
     }
 
 
@@ -76,7 +83,7 @@ def renderizar_pagina(params: dict[str, list[str]] | None = None, hoje: date | N
     """HTML completo do painel para a query string recebida."""
     hoje = hoje or date.today()
     inicio, fim = periodo_da_consulta(params or {}, hoje)
-    d = coletar_dados(inicio, fim)
+    d = coletar_dados(inicio, fim, hoje)
     r = d["resumo"]
 
     periodo_txt = f"{data_br(inicio)} a {data_br(fim)}"
@@ -109,12 +116,17 @@ def renderizar_pagina(params: dict[str, list[str]] | None = None, hoje: date | N
         "04", "t-vendas", "Lucro por venda", "Receita − taxa ML − frete rateado − custo, por pedido pago",
         blocos.tabela_vendas(d["vendas"]), "secao--vendas",
     )
+    rentabilidade = blocos.secao(
+        "05", "t-rentab", "Rentabilidade por produto",
+        "Custo médio dos lotes de compra; ADS lançado por produto",
+        blocos.tabela_rentabilidade(d["rentabilidade"], d["estoques"]), "secao--rentab",
+    )
     top = blocos.secao(
-        "05", "t-top", "Produtos mais vendidos", "Top 10 por receita no período",
+        "06", "t-top", "Produtos mais vendidos", "Top 10 por receita no período",
         blocos.tabela_top(d["top"], r["receita"]),
     )
     precos = blocos.secao(
-        "06", "t-precos", "Posição de preço", "Seu preço atual contra a última coleta de concorrentes",
+        "07", "t-precos", "Posição de preço", "Seu preço atual contra a última coleta de concorrentes",
         blocos.tabela_precos(d["precos"]),
     )
 
@@ -124,9 +136,11 @@ def renderizar_pagina(params: dict[str, list[str]] | None = None, hoje: date | N
   {blocos.heroi(r, d["anterior"], periodo_ant_txt, lucro, d["lucro_anterior"])}
   {blocos.faixa_kpis(r, d["anterior"], lucro)}
   {blocos.alertas(r, d["quedas"], d["prejuizo"], lucro)}
+  {blocos.resumo_ontem(d["resumo_ontem"], d["prejuizo_ontem"], d["ontem"])}
   {grafico}
   <div class="financeiro">{cascata}{gastos}</div>
   {vendas}
+  {rentabilidade}
   <div class="duas-colunas">{top}{precos}</div>
   <footer class="colofao">
     <p>Venda = pedido pago. Margem = receita − taxa ML − frete rateado − custo vigente na data do pedido;
@@ -134,6 +148,9 @@ def renderizar_pagina(params: dict[str, list[str]] | None = None, hoje: date | N
     (anúncios e outras) com data no período. Variações comparam com o período anterior de mesmo tamanho.</p>
     <p>Custos e despesas são lançados pelo terminal: <code>python -m src.repo &lt;produto_id&gt; &lt;custo&gt; [AAAA-MM-DD]</code>
     e <code>python -m src.repo despesa &lt;anuncio|outra&gt; &lt;valor&gt; &lt;AAAA-MM-DD&gt; &lt;descrição&gt;</code>.</p>
+    <p>Rentabilidade por produto usa o custo médio ponderado dos lotes de compra (não a tabela de custos):
+    produto sem lote aparece "sem custo", nunca R$ 0,00. Lucro após ADS = lucro bruto − ADS atribuído ao produto;
+    ACOS máx. = lucro por unidade ÷ preço médio; equilíbrio = vendas para o lucro cobrir o ADS.</p>
     <p>Dados locais do último sync. Valores em R$.</p>
   </footer>
 </main>"""

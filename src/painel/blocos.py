@@ -492,3 +492,108 @@ def secao(numero: str, id_: str, titulo: str, apoio: str, conteudo: str, classe:
         f'<section class="secao {classe}" aria-labelledby="{id_}">'
         f"{_titulo_secao(numero, id_, titulo, apoio)}{conteudo}</section>"
     )
+
+
+# ---------------------------------------------------------------- resumo de ontem
+
+def resumo_ontem(r: dict, prejuizo: list[dict], ontem: date) -> str:
+    """O mesmo resumo diário que o scheduler loga, para o dia anterior a hoje."""
+    if r["cobertura_custo_pct"] is None:
+        cobertura = "sem vendas"
+    else:
+        cobertura = f"custo cobre {formatar_pct(r['cobertura_custo_pct'])}"
+    # vendeu e nada tinha custo: margem não é R$ 0,00, é desconhecida
+    margem = "sem custo" if r["pedidos"] and r["margem_pct"] is None else formatar_brl(r["margem"])
+    celulas = [
+        ("Receita", formatar_brl(r["receita"])),
+        ("Pedidos", formatar_inteiro(r["pedidos"])),
+        ("Margem", margem),
+        ("Cobertura", cobertura),
+        ("Em prejuízo", f"{formatar_inteiro(len(prejuizo))} produto(s)"),
+    ]
+    itens = "".join(
+        f'<div class="ontem__item"><dt class="rotulo">{escape(rotulo)}</dt>'
+        f'<dd class="ontem__valor">{escape(valor)}</dd></div>'
+        for rotulo, valor in celulas
+    )
+    return (
+        '<section class="ontem" aria-labelledby="t-ontem">'
+        f'<h2 id="t-ontem" class="ontem__titulo">Ontem <span>{data_br(ontem)}</span></h2>'
+        f'<dl class="ontem__lista">{itens}</dl></section>'
+    )
+
+
+# ---------------------------------------------------------------- rentabilidade por produto
+
+COLUNAS_RENTABILIDADE = (
+    "Unid.", "Receita", "Estoque", "Custo médio", "Lucro bruto",
+    "ADS", "Lucro após ADS", "ACOS", "ACOS máx.", "Equilíbrio",
+)
+
+
+def _sem_valor(texto: str) -> str:
+    """Célula de lucro/custo ausente: selo explícito, nunca R$ 0,00."""
+    return f'<td class="num"><span class="selo selo--neutro">{escape(texto)}</span></td>'
+
+
+def _celula_lucro(valor: float | None, vendeu: bool) -> str:
+    if valor is None:
+        return _sem_valor("sem custo" if vendeu else "sem venda")
+    return f'<td class="{_classe_valor(valor, "num forte")}">{formatar_brl(valor)}</td>'
+
+
+def _celula_estoque(est: dict | None) -> str:
+    if not est or not est["comprado"]:
+        return '<td class="num" title="sem lote de compra cadastrado">—</td>'
+    return f'<td class="{_classe_valor(est["quantidade"], "num")}">{formatar_inteiro(est["quantidade"])}</td>'
+
+
+def _celula_custo_medio(est: dict | None) -> str:
+    if not est or est["custo_medio"] is None:
+        return _sem_valor("sem custo")
+    return f'<td class="num">{formatar_brl(est["custo_medio"])}</td>'
+
+
+def _celula_produto(l: dict, est: dict | None) -> str:
+    avisos = [a for a in (l["aviso"], (est or {}).get("aviso")) if a]
+    notas = "".join(f'<span class="rentab__aviso">{escape(a)}</span>' for a in avisos)
+    return f'<td class="produto">{escape(str(l["titulo"]))}{notas}</td>'
+
+
+def _equilibrio(unidades: int | None) -> str:
+    if unidades is None:
+        return "—"
+    return f"{formatar_inteiro(unidades)} unid."
+
+
+def _linha_rentabilidade(l: dict, est: dict | None) -> str:
+    vendeu = l["unidades"] > 0
+    return (
+        "<tr>"
+        f"{_celula_produto(l, est)}"
+        f'<td class="num">{formatar_inteiro(l["unidades"])}</td>'
+        f'<td class="num">{formatar_brl(l["receita"])}</td>'
+        f"{_celula_estoque(est)}{_celula_custo_medio(est)}"
+        f'{_celula_lucro(l["lucro_bruto"], vendeu)}'
+        f'<td class="num">{formatar_brl(l["ads"])}</td>'
+        f'{_celula_lucro(l["lucro_apos_ads"], vendeu)}'
+        f'<td class="num">{formatar_pct(l["acos_pct"])}</td>'
+        f'<td class="num">{formatar_pct(l["acos_maximo_pct"])}</td>'
+        f'<td class="num">{_equilibrio(l["ponto_equilibrio_unidades"])}</td>'
+        "</tr>"
+    )
+
+
+def tabela_rentabilidade(linhas: list[dict], estoques: dict[str, dict]) -> str:
+    """Rentabilidade por produto (spec 002): dados de `rentabilidade_produto` e `estoque_produto`."""
+    if not linhas:
+        return '<p class="vazio">Sem vendas nem ADS por produto no período.</p>'
+    corpo = "".join(_linha_rentabilidade(l, estoques.get(l["produto_id"])) for l in linhas)
+    cabeca = '<th scope="col">Produto</th>' + "".join(
+        f'<th scope="col" class="num">{escape(t)}</th>' for t in COLUNAS_RENTABILIDADE
+    )
+    tabela = (
+        f'<table class="rentab"><thead><tr>{cabeca}</tr></thead>'
+        f"<tbody>{corpo}</tbody></table>"
+    )
+    return _rolagem("Rentabilidade por produto", tabela)

@@ -48,5 +48,10 @@ class TestResumoDiario(BancoTemporario):
             s.resumo_diario()
         linha = cm.output[0]
         self.assertIn("receita R$ 0.00, 0 pedido(s)", linha)
+        self.assertIn("cobertura de custo sem vendas", linha)
+        self.assertIn("produtos em prejuízo: 0", linha)
+
+    def test_janela_e_ontem_ate_hoje(self):
+        vazio = {"receita": 0, "pedidos": 0, "margem": 0, "cobertura_custo_pct": None}
 if __name__ == "__main__":
     unittest.main()

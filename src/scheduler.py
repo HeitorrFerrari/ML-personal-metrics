@@ -25,6 +25,11 @@ def resumo_diario() -> None:
     r = resumo(desde, ate)
     prejuizo = produtos_prejuizo(desde, ate)
     cobertura = "sem vendas" if r["cobertura_custo_pct"] is None else f"{r['cobertura_custo_pct']:.0f}%"
+    log.info(
+        "resumo de %s: receita R$ %.2f, %d pedido(s), margem R$ %.2f, cobertura de custo %s, "
+        "produtos em prejuízo: %d",
+        desde, r["receita"], r["pedidos"], r["margem"], cobertura, len(prejuizo),
+    )
 
 # (nome, função, intervalo em segundos)
 JOBS = [

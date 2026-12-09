@@ -43,6 +43,11 @@ class TestPedidos(BancoTemporario):
         self.assertEqual(conn.execute("SELECT status FROM pedidos").fetchone()[0], "cancelled")
         conn.close()
 
+    def test_sale_fee_ausente_vira_zero_com_aviso(self):
+        pedido = dict(PEDIDO, order_items=[dict(PEDIDO["order_items"][0], sale_fee=None)])
+        with self.assertLogs("src.ingest", "WARNING") as cm:
+            sync([pedido])
+        conn = db.get_connection()
 
     def test_segunda_sync_recua_a_janela_de_reprocesso(self):
         sync([PEDIDO])

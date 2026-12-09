@@ -556,3 +556,10 @@ def _celula_custo_medio(est: dict | None) -> str:
 
 def _celula_produto(l: dict, est: dict | None) -> str:
     avisos = [a for a in (l["aviso"], (est or {}).get("aviso")) if a]
+    notas = "".join(f'<span class="rentab__aviso">{escape(a)}</span>' for a in avisos)
+    return f'<td class="produto">{escape(str(l["titulo"]))}{notas}</td>'
+
+
+def _equilibrio(unidades: int | None) -> str:
+    if unidades is None:
+        return "—"

@@ -20,6 +20,11 @@ log = logging.getLogger(__name__)
 
 def resumo_diario() -> None:
     """Loga o resumo de ontem: receita, margem, cobertura de custo e produtos em prejuízo."""
+    hoje = date.today()
+    desde, ate = (hoje - timedelta(days=1)).isoformat(), hoje.isoformat()
+    r = resumo(desde, ate)
+    prejuizo = produtos_prejuizo(desde, ate)
+    cobertura = "sem vendas" if r["cobertura_custo_pct"] is None else f"{r['cobertura_custo_pct']:.0f}%"
 
 # (nome, função, intervalo em segundos)
 JOBS = [

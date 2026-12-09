@@ -86,3 +86,15 @@ class TestResumoOntem(unittest.TestCase):
 class TestPaginaComRentabilidade(BancoTemporario):
     def setUp(self):
         super().setUp()
+        conn = db.get_connection()
+        with conn:
+            conn.executescript("""
+            INSERT INTO produtos (id,titulo) VALUES ('A','Fone'),('B','Cabo');
+            INSERT INTO pedidos (id,data_pedido,status,frete_vendedor,comprador_id) VALUES
+                ('1','2026-10-05T10:00:00.000-03:00','paid',13.85,'comprador-secreto'),
+                ('2','2026-10-30T10:00:00.000-04:00','paid',0,'comprador-secreto');
+            INSERT INTO itens_pedido (pedido_id,produto_id,quantidade,preco_unitario,taxa_ml) VALUES
+                ('1','A',1,49.90,5.74), ('2','B',1,30,3);
+            INSERT INTO despesas (tipo,descricao,valor,data,produto_id) VALUES
+                ('anuncio','ADS do fone',114.44,'2026-10-10','A');
+            """)

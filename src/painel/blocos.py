@@ -529,3 +529,8 @@ COLUNAS_RENTABILIDADE = (
     "Unid.", "Receita", "Estoque", "Custo médio", "Lucro bruto",
     "ADS", "Lucro após ADS", "ACOS", "ACOS máx.", "Equilíbrio",
 )
+
+
+def _sem_valor(texto: str) -> str:
+    """Célula de lucro/custo ausente: selo explícito, nunca R$ 0,00."""
+    return f'<td class="num"><span class="selo selo--neutro">{escape(texto)}</span></td>'

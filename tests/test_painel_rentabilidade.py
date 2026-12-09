@@ -56,3 +56,9 @@ class TestTabelaRentabilidade(unittest.TestCase):
     def test_produto_so_com_ads_mostra_sem_venda(self):
         linha = _linha(unidades=0, receita=0.0, lucro_bruto=None, lucro_apos_ads=None, acos_pct=None,
                        acos_maximo_pct=None, ponto_equilibrio_unidades=None, aviso="Sem vendas no período: só ADS.")
+        html = blocos.tabela_rentabilidade([linha], {})
+        self.assertEqual(html.count("sem venda</span>"), 2)
+        self.assertIn("Sem vendas no período: só ADS.", html)
+
+    def test_titulo_escapado_e_estado_vazio(self):
+        html = blocos.tabela_rentabilidade([_linha(titulo="<b>Fone</b>")], {})

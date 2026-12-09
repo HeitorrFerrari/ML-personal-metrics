@@ -38,5 +38,10 @@ class TestScheduler(unittest.TestCase):
 
 
 class TestResumoDiario(BancoTemporario):
+    def test_resumo_roda_uma_vez_por_dia_e_nao_ha_alerta_de_anomalia(self):
+        nomes = {nome: intervalo for nome, _, intervalo in s.JOBS}
+        self.assertEqual(nomes["resumo"], 24 * 60 * 60)
+        self.assertNotIn("anomalia", nomes)
+
 if __name__ == "__main__":
     unittest.main()

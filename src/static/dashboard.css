@@ -537,6 +537,11 @@ a { color: var(--azul); }
   border-top: 1px solid var(--linha-suave);
   border-bottom: 1px solid var(--linha-suave);
 }
+.ontem__titulo { margin: 0; font-family: var(--fonte-mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; }
+.ontem__titulo span { color: var(--azul); }
+.ontem__lista { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; margin: 0; }
+.ontem__item { display: flex; align-items: baseline; gap: .5rem; }
+.ontem__valor { margin: 0; font-family: var(--fonte-mono); font-size: .85rem; font-variant-numeric: tabular-nums; }
 code { font-family: var(--fonte-mono); font-size: .9em; overflow-wrap: anywhere; }
 .vazio code { display: inline-block; margin-top: .4rem; padding: .1rem .4rem; background: var(--papel-2); color: var(--tinta); }
 

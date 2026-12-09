@@ -30,11 +30,15 @@ def resumo_diario() -> None:
         "produtos em prejuízo: %d",
         desde, r["receita"], r["pedidos"], r["margem"], cobertura, len(prejuizo),
     )
+    for p in prejuizo:
+        log.warning("prejuízo em %s: margem R$ %.2f", p["titulo"], p["margem"])
+
 
 # (nome, função, intervalo em segundos)
 JOBS = [
     ("pedidos", sync_pedidos, 15 * 60),
     ("anuncios", sync_anuncios, 24 * 60 * 60),
+    ("resumo", resumo_diario, 24 * 60 * 60),
 ]
 CHECAGEM = 30  # de quanto em quanto tempo o loop vê se algum job venceu
 

@@ -43,6 +43,7 @@ class TestPedidos(BancoTemporario):
         self.assertEqual(conn.execute("SELECT status FROM pedidos").fetchone()[0], "cancelled")
         conn.close()
 
+
     def test_segunda_sync_recua_a_janela_de_reprocesso(self):
         sync([PEDIDO])
         _, desde = sync([PEDIDO])

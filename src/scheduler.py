@@ -8,17 +8,37 @@ import logging
 import sys
 import time
 from contextlib import contextmanager
+from datetime import date, timedelta
 
 from src.db import DB_PATH, init_db
 from src.ingest import sync_anuncios, sync_pedidos
 from src.log import configurar_logging
+from src.metrics import produtos_prejuizo, resumo
 
 log = logging.getLogger(__name__)
+
+
+def resumo_diario() -> None:
+    """Loga o resumo de ontem: receita, margem, cobertura de custo e produtos em prejuízo."""
+    hoje = date.today()
+    desde, ate = (hoje - timedelta(days=1)).isoformat(), hoje.isoformat()
+    r = resumo(desde, ate)
+    prejuizo = produtos_prejuizo(desde, ate)
+    cobertura = "sem vendas" if r["cobertura_custo_pct"] is None else f"{r['cobertura_custo_pct']:.0f}%"
+    log.info(
+        "resumo de %s: receita R$ %.2f, %d pedido(s), margem R$ %.2f, cobertura de custo %s, "
+        "produtos em prejuízo: %d",
+        desde, r["receita"], r["pedidos"], r["margem"], cobertura, len(prejuizo),
+    )
+    for p in prejuizo:
+        log.warning("prejuízo em %s: margem R$ %.2f", p["titulo"], p["margem"])
+
 
 # (nome, função, intervalo em segundos)
 JOBS = [
     ("pedidos", sync_pedidos, 15 * 60),
     ("anuncios", sync_anuncios, 24 * 60 * 60),
+    ("resumo", resumo_diario, 24 * 60 * 60),
 ]
 CHECAGEM = 30  # de quanto em quanto tempo o loop vê se algum job venceu
 

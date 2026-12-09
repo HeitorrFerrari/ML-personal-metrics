@@ -43,6 +43,18 @@ class TestPedidos(BancoTemporario):
         self.assertEqual(conn.execute("SELECT status FROM pedidos").fetchone()[0], "cancelled")
         conn.close()
 
+    def test_sale_fee_ausente_vira_zero_com_aviso(self):
+        pedido = dict(PEDIDO, order_items=[dict(PEDIDO["order_items"][0], sale_fee=None)])
+        with self.assertLogs("src.ingest", "WARNING") as cm:
+            sync([pedido])
+        conn = db.get_connection()
+        try:
+            taxa = conn.execute("SELECT taxa_ml FROM itens_pedido").fetchone()[0]
+        finally:
+            conn.close()
+        self.assertEqual(taxa, 0)
+        self.assertIn("taxa ML vazia", cm.output[0])
+
     def test_segunda_sync_recua_a_janela_de_reprocesso(self):
         sync([PEDIDO])
         _, desde = sync([PEDIDO])
@@ -114,6 +126,11 @@ class TestFrete(BancoTemporario):
             sync([pedido])
             sync([pedido])
         self.assertEqual((gf.call_count, self.frete(), self.pendente()), (1, 24.45, 0))
+
+    def test_frete_zero_gera_aviso(self):
+        with self.assertLogs("src.ingest", "WARNING") as cm:
+            self.sync_com_frete(dict(PEDIDO, shipping={"id": 9}), return_value=0)
+        self.assertIn("frete do vendedor zero", cm.output[0])
 
     def test_mudanca_de_status_consulta_frete_de_novo(self):  # B2
         pedido = dict(PEDIDO, shipping={"id": 9})

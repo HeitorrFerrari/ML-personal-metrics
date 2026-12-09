@@ -511,3 +511,8 @@ def resumo_ontem(r: dict, prejuizo: list[dict], ontem: date) -> str:
         ("Cobertura", cobertura),
         ("Em prejuízo", f"{formatar_inteiro(len(prejuizo))} produto(s)"),
     ]
+    itens = "".join(
+        f'<div class="ontem__item"><dt class="rotulo">{escape(rotulo)}</dt>'
+        f'<dd class="ontem__valor">{escape(valor)}</dd></div>'
+        for rotulo, valor in celulas
+    )

@@ -48,6 +48,11 @@ class TestPedidos(BancoTemporario):
         with self.assertLogs("src.ingest", "WARNING") as cm:
             sync([pedido])
         conn = db.get_connection()
+        try:
+            taxa = conn.execute("SELECT taxa_ml FROM itens_pedido").fetchone()[0]
+        finally:
+            conn.close()
+        self.assertEqual(taxa, 0)
 
     def test_segunda_sync_recua_a_janela_de_reprocesso(self):
         sync([PEDIDO])

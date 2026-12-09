@@ -58,5 +58,9 @@ class TestResumoDiario(BancoTemporario):
              self.assertLogs("src.scheduler", "INFO"):
             s.resumo_diario()
         hoje = date.today()
+        esperado = ((hoje - timedelta(days=1)).isoformat(), hoje.isoformat())
+        self.assertEqual((rs.call_args.args, pp.call_args.args), (esperado, esperado))
+
+
 if __name__ == "__main__":
     unittest.main()

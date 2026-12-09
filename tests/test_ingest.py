@@ -53,6 +53,7 @@ class TestPedidos(BancoTemporario):
         finally:
             conn.close()
         self.assertEqual(taxa, 0)
+        self.assertIn("taxa ML vazia", cm.output[0])
 
     def test_segunda_sync_recua_a_janela_de_reprocesso(self):
         sync([PEDIDO])
@@ -126,6 +127,10 @@ class TestFrete(BancoTemporario):
             sync([pedido])
         self.assertEqual((gf.call_count, self.frete(), self.pendente()), (1, 24.45, 0))
 
+    def test_frete_zero_gera_aviso(self):
+        with self.assertLogs("src.ingest", "WARNING") as cm:
+            self.sync_com_frete(dict(PEDIDO, shipping={"id": 9}), return_value=0)
+        self.assertIn("frete do vendedor zero", cm.output[0])
     def test_mudanca_de_status_consulta_frete_de_novo(self):  # B2
         pedido = dict(PEDIDO, shipping={"id": 9})
         with patch.object(ing, "get_frete_vendedor", return_value=24.45) as gf:

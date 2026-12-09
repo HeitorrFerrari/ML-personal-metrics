@@ -492,3 +492,9 @@ def secao(numero: str, id_: str, titulo: str, apoio: str, conteudo: str, classe:
         f'<section class="secao {classe}" aria-labelledby="{id_}">'
         f"{_titulo_secao(numero, id_, titulo, apoio)}{conteudo}</section>"
     )
+
+
+# ---------------------------------------------------------------- resumo de ontem
+
+def resumo_ontem(r: dict, prejuizo: list[dict], ontem: date) -> str:
+    """O mesmo resumo diário que o scheduler loga, para o dia anterior a hoje."""

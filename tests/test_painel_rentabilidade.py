@@ -75,3 +75,8 @@ class TestResumoOntem(unittest.TestCase):
         self.assertIn("R$ 49,90", html)
         self.assertIn("R$ 14,31", html)
         self.assertIn("custo cobre 100,0%", html)
+        self.assertIn("1 produto(s)", html)
+
+    def test_dia_sem_vendas(self):
+        r = {"receita": 0.0, "pedidos": 0, "margem": 0.0, "margem_pct": None,
+             "cobertura_custo_pct": None}

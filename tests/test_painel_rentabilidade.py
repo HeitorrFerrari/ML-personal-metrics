@@ -108,3 +108,8 @@ class TestPaginaComRentabilidade(BancoTemporario):
         self.assertIn("−R$ 100,13", html)  # 14,31 − 114,44
         self.assertIn(">69<", html)  # 70 comprados − 1 vendido
         self.assertIn("sem custo</span>", html)  # B sem lote
+
+    def test_resumo_de_ontem_na_pagina(self):
+        html = renderizar_pagina(OUTUBRO, HOJE)
+        self.assertIn("Ontem <span>30/10/2026</span>", html)
+        self.assertIn("R$ 30,00", html)

@@ -80,3 +80,9 @@ class TestResumoOntem(unittest.TestCase):
     def test_dia_sem_vendas(self):
         r = {"receita": 0.0, "pedidos": 0, "margem": 0.0, "margem_pct": None,
              "cobertura_custo_pct": None}
+        self.assertIn("sem vendas", blocos.resumo_ontem(r, [], date(2026, 10, 30)))
+
+
+class TestPaginaComRentabilidade(BancoTemporario):
+    def setUp(self):
+        super().setUp()

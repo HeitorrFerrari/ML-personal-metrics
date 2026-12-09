@@ -19,3 +19,10 @@ def _linha(**extra) -> dict:
         "lucro_bruto": 45.0, "lucro_por_unidade": 9.0, "ads": 114.44, "lucro_apos_ads": -69.44,
         "acos_pct": 91.6, "acos_maximo_pct": 36.0, "ponto_equilibrio_unidades": 13, "aviso": None,
     }
+    base.update(extra)
+    return base
+
+
+def _estoque(**extra) -> dict:
+    base = {"produto_id": "A", "comprado": 70, "vendidas": 5, "quantidade": 65,
+            "custo_medio": 16.0, "valor_parado": 1040.0, "aviso": None}

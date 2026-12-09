@@ -43,5 +43,10 @@ class TestResumoDiario(BancoTemporario):
         self.assertEqual(nomes["resumo"], 24 * 60 * 60)
         self.assertNotIn("anomalia", nomes)
 
+    def test_banco_vazio_loga_resumo_zerado(self):
+        with self.assertLogs("src.scheduler", "INFO") as cm:
+            s.resumo_diario()
+        linha = cm.output[0]
+        self.assertIn("receita R$ 0.00, 0 pedido(s)", linha)
 if __name__ == "__main__":
     unittest.main()

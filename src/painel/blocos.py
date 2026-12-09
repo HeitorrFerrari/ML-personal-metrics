@@ -588,3 +588,12 @@ def tabela_rentabilidade(linhas: list[dict], estoques: dict[str, dict]) -> str:
     """Rentabilidade por produto (spec 002): dados de `rentabilidade_produto` e `estoque_produto`."""
     if not linhas:
         return '<p class="vazio">Sem vendas nem ADS por produto no período.</p>'
+    corpo = "".join(_linha_rentabilidade(l, estoques.get(l["produto_id"])) for l in linhas)
+    cabeca = '<th scope="col">Produto</th>' + "".join(
+        f'<th scope="col" class="num">{escape(t)}</th>' for t in COLUNAS_RENTABILIDADE
+    )
+    tabela = (
+        f'<table class="rentab"><thead><tr>{cabeca}</tr></thead>'
+        f"<tbody>{corpo}</tbody></table>"
+    )
+    return _rolagem("Rentabilidade por produto", tabela)

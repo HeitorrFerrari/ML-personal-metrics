@@ -503,3 +503,11 @@ def resumo_ontem(r: dict, prejuizo: list[dict], ontem: date) -> str:
     else:
         cobertura = f"custo cobre {formatar_pct(r['cobertura_custo_pct'])}"
     # vendeu e nada tinha custo: margem não é R$ 0,00, é desconhecida
+    margem = "sem custo" if r["pedidos"] and r["margem_pct"] is None else formatar_brl(r["margem"])
+    celulas = [
+        ("Receita", formatar_brl(r["receita"])),
+        ("Pedidos", formatar_inteiro(r["pedidos"])),
+        ("Margem", margem),
+        ("Cobertura", cobertura),
+        ("Em prejuízo", f"{formatar_inteiro(len(prejuizo))} produto(s)"),
+    ]

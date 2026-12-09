@@ -45,3 +45,8 @@ class TestTabelaRentabilidade(unittest.TestCase):
         linha = _linha(custo=None, lucro_bruto=None, lucro_apos_ads=None, lucro_por_unidade=None,
                        acos_maximo_pct=None, ponto_equilibrio_unidades=None,
                        aviso="5 venda(s) sem lote de compra: lucro não calculado.")
+        estoque = _estoque(comprado=0, quantidade=-5, custo_medio=None, valor_parado=None,
+                           aviso="Sem lote de compra cadastrado.")
+        html = blocos.tabela_rentabilidade([linha], {"A": estoque})
+        self.assertEqual(html.count("sem custo</span>"), 3)  # custo médio, lucro bruto, após ADS
+        self.assertNotIn("R$ 0,00", html)

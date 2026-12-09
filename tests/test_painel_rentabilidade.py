@@ -113,3 +113,8 @@ class TestPaginaComRentabilidade(BancoTemporario):
         html = renderizar_pagina(OUTUBRO, HOJE)
         self.assertIn("Ontem <span>30/10/2026</span>", html)
         self.assertIn("R$ 30,00", html)
+        self.assertIn('ontem__valor">sem custo<', html)  # B vendeu ontem sem custo: margem não é zero
+
+    def test_sem_dado_sensivel_nem_script_nem_formulario_de_escrita(self):
+        html = renderizar_pagina(OUTUBRO, HOJE)
+        self.assertNotIn("comprador-secreto", html)

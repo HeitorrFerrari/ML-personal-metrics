@@ -122,11 +122,11 @@ def renderizar_pagina(params: dict[str, list[str]] | None = None, hoje: date | N
         blocos.tabela_rentabilidade(d["rentabilidade"], d["estoques"]), "secao--rentab",
     )
     top = blocos.secao(
-        "05", "t-top", "Produtos mais vendidos", "Top 10 por receita no período",
+        "06", "t-top", "Produtos mais vendidos", "Top 10 por receita no período",
         blocos.tabela_top(d["top"], r["receita"]),
     )
     precos = blocos.secao(
-        "06", "t-precos", "Posição de preço", "Seu preço atual contra a última coleta de concorrentes",
+        "07", "t-precos", "Posição de preço", "Seu preço atual contra a última coleta de concorrentes",
         blocos.tabela_precos(d["precos"]),
     )
 
@@ -136,9 +136,11 @@ def renderizar_pagina(params: dict[str, list[str]] | None = None, hoje: date | N
   {blocos.heroi(r, d["anterior"], periodo_ant_txt, lucro, d["lucro_anterior"])}
   {blocos.faixa_kpis(r, d["anterior"], lucro)}
   {blocos.alertas(r, d["quedas"], d["prejuizo"], lucro)}
+  {blocos.resumo_ontem(d["resumo_ontem"], d["prejuizo_ontem"], d["ontem"])}
   {grafico}
   <div class="financeiro">{cascata}{gastos}</div>
   {vendas}
+  {rentabilidade}
   <div class="duas-colunas">{top}{precos}</div>
   <footer class="colofao">
     <p>Venda = pedido pago. Margem = receita − taxa ML − frete rateado − custo vigente na data do pedido;
@@ -146,6 +148,9 @@ def renderizar_pagina(params: dict[str, list[str]] | None = None, hoje: date | N
     (anúncios e outras) com data no período. Variações comparam com o período anterior de mesmo tamanho.</p>
     <p>Custos e despesas são lançados pelo terminal: <code>python -m src.repo &lt;produto_id&gt; &lt;custo&gt; [AAAA-MM-DD]</code>
     e <code>python -m src.repo despesa &lt;anuncio|outra&gt; &lt;valor&gt; &lt;AAAA-MM-DD&gt; &lt;descrição&gt;</code>.</p>
+    <p>Rentabilidade por produto usa o custo médio ponderado dos lotes de compra (não a tabela de custos):
+    produto sem lote aparece "sem custo", nunca R$ 0,00. Lucro após ADS = lucro bruto − ADS atribuído ao produto;
+    ACOS máx. = lucro por unidade ÷ preço médio; equilíbrio = vendas para o lucro cobrir o ADS.</p>
     <p>Dados locais do último sync. Valores em R$.</p>
   </footer>
 </main>"""

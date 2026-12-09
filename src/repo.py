@@ -3,10 +3,140 @@ import logging
 from datetime import date
 
 from src.db import get_connection
+from src.metrics import historico_vendas, simular_estoque
 
 log = logging.getLogger(__name__)
 
 TIPOS_DESPESA = ("anuncio", "outra")
+UNIDADES_VALIDAS = (1, 2, 3)  # 1 = unitário; 2 ou 3 = kit
+
+
+def adicionar_compra(
+    produto_id: str, quantidade: int, custo_unitario: float, data: str | None = None
+) -> bool:
+    """Registra um lote de compra ('YYYY-MM-DD', padrão: hoje). Só INSERT.
+
+    Idempotente: o mesmo lote (produto, data, quantidade e custo) não cria linha nova e
+    devolve False. Para corrigir, registre um lote novo com os valores certos.
+    """
+    if not isinstance(quantidade, int) or isinstance(quantidade, bool) or quantidade <= 0:
+        raise ValueError("quantidade do lote deve ser um inteiro maior que zero")
+    if custo_unitario < 0:
+        raise ValueError("custo_unitario não pode ser negativo")
+    data = data or date.today().isoformat()
+    date.fromisoformat(data)
+
+    conn = get_connection()
+    try:
+        with conn:
+            existe = conn.execute("SELECT 1 FROM produtos WHERE id = ?", (produto_id,)).fetchone()
+            if not existe:
+                raise ValueError(f"Produto {produto_id} não existe")
+            cur = conn.execute(
+                """
+                INSERT INTO compras (produto_id, data, quantidade, custo_unitario)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT (produto_id, data, quantidade, custo_unitario) DO NOTHING
+                """,
+                (produto_id, data, quantidade, custo_unitario),
+            )
+        if cur.rowcount == 0:
+            log.info("lote de %s em %s já existe; nada gravado", produto_id, data)
+            return False
+        log.info("lote de %s: %d unid. a %.2f em %s gravado", produto_id, quantidade, custo_unitario, data)
+        return True
+    finally:
+        conn.close()
+
+
+def listar_compras(produto_id: str) -> list[dict]:
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT id, data, quantidade, custo_unitario FROM compras
+            WHERE produto_id = ? ORDER BY data, id
+            """,
+            (produto_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def estoque_produto(produto_id: str) -> dict:
+    """Quanto entrou, quanto saiu, quanto sobra e o custo médio atual do produto.
+
+    quantidade = unidades compradas − unidades vendidas (kit conta as unidades reais).
+    custo_medio = média ponderada dos lotes (ver metrics.simular_estoque).
+    valor_parado = quantidade × custo médio: dinheiro preso no estoque.
+    """
+    conn = get_connection()
+    try:
+        compras = [dict(r) for r in conn.execute(
+            "SELECT id, produto_id, data, quantidade, custo_unitario FROM compras WHERE produto_id = ?",
+            (produto_id,),
+        ).fetchall()]
+    finally:
+        conn.close()
+
+    vendas = [v for v in historico_vendas() if v["produto_id"] == produto_id]
+    _, medias = simular_estoque(compras, vendas)
+
+    comprado = sum(c["quantidade"] for c in compras)
+    vendidas = sum(v["quantidade"] for v in vendas)
+    quantidade = comprado - vendidas
+    custo_medio = medias.get(produto_id)
+    valor_parado = (
+        quantidade * custo_medio if quantidade > 0 and custo_medio is not None else None
+    )
+
+    aviso = None
+    if comprado == 0:
+        aviso = "Sem lote de compra cadastrado."
+    elif quantidade < 0:
+        aviso = f"Vendas passam dos lotes cadastrados em {-quantidade} unidade(s)."
+    return {
+        "produto_id": produto_id,
+        "comprado": comprado,
+        "vendidas": vendidas,
+        "quantidade": quantidade,
+        "custo_medio": custo_medio,
+        "valor_parado": valor_parado,
+        "aviso": aviso,
+    }
+
+
+def mapear_anuncio(item_id: str, produto_id: str, unidades_por_venda: int = 1) -> None:
+    """Liga um anúncio (MLB) a um produto do estoque. Upsert: trocar o vínculo sobrescreve.
+
+    Kit de 2 ou 3 = unidades_por_venda 2 ou 3. O vínculo é lido na hora de calcular,
+    então vale também para as vendas já feitas.
+    """
+    if not item_id or not item_id.strip():
+        raise ValueError("item_id é obrigatório")
+    if unidades_por_venda not in UNIDADES_VALIDAS:
+        raise ValueError(f"unidades_por_venda deve ser um de {UNIDADES_VALIDAS}")
+
+    conn = get_connection()
+    try:
+        with conn:
+            existe = conn.execute("SELECT 1 FROM produtos WHERE id = ?", (produto_id,)).fetchone()
+            if not existe:
+                raise ValueError(f"Produto {produto_id} não existe")
+            conn.execute(
+                """
+                INSERT INTO anuncios_produto (item_id, produto_id, unidades_por_venda)
+                VALUES (?, ?, ?)
+                ON CONFLICT(item_id) DO UPDATE SET
+                    produto_id         = excluded.produto_id,
+                    unidades_por_venda = excluded.unidades_por_venda
+                """,
+                (item_id.strip(), produto_id, unidades_por_venda),
+            )
+        log.info("anúncio %s ligado a %s (%d unid. por venda)", item_id, produto_id, unidades_por_venda)
+    finally:
+        conn.close()
 
 
 def adicionar_custo(produto_id: str, custo_unitario: float, vigente_desde: str | None = None) -> bool:

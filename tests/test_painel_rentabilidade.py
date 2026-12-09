@@ -33,3 +33,8 @@ def _estoque(**extra) -> dict:
 class TestTabelaRentabilidade(unittest.TestCase):
     def test_mostra_lucro_ads_acos_e_equilibrio(self):
         html = blocos.tabela_rentabilidade([_linha()], {"A": _estoque()})
+        self.assertIn("R$ 16,00", html)
+        self.assertIn(">65<", html)
+        self.assertIn("R$ 45,00", html)
+        self.assertIn('class="num forte negativo">−R$ 69,44', html)
+        self.assertIn("91,6%", html)

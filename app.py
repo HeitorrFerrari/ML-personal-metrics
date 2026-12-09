@@ -21,7 +21,6 @@ logger = logging.getLogger(__name__)
 class PainelHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         url = urlsplit(self.path)
-
         if url.path != "/":
             self._responder(404, "<!doctype html><title>404</title><p>Página não encontrada.</p>")
             return

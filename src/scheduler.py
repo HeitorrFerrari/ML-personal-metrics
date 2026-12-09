@@ -8,6 +8,7 @@ import logging
 import sys
 import time
 from contextlib import contextmanager
+from datetime import date, timedelta
 
 from src.db import DB_PATH, init_db
 from src.ingest import sync_anuncios, sync_pedidos

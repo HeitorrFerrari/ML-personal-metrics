@@ -102,7 +102,7 @@ def _salvar_pedido(conn: sqlite3.Connection, order: dict) -> None:
                 produto_id,
                 oi["quantity"],
                 oi["unit_price"],
-                oi.get("sale_fee") or 0,
+                _taxa_ml(oi, pedido_id),
             ),
         )
 
@@ -134,6 +134,8 @@ def _salvar_frete(conn: sqlite3.Connection, order: dict, seller_id: int | str) -
         log.warning("pedido %s: frete indisponível (%s)", pedido_id, e)
         conn.execute("UPDATE pedidos SET frete_pendente = 1 WHERE id = ?", (pedido_id,))
         return
+    if not frete:
+        log.warning("pedido %s: frete do vendedor zero (vendedor não aparece em senders?)", pedido_id)
     conn.execute(
         "UPDATE pedidos SET frete_vendedor = ?, frete_pendente = 0 WHERE id = ?",
         (frete, pedido_id),

@@ -498,3 +498,8 @@ def secao(numero: str, id_: str, titulo: str, apoio: str, conteudo: str, classe:
 
 def resumo_ontem(r: dict, prejuizo: list[dict], ontem: date) -> str:
     """O mesmo resumo diário que o scheduler loga, para o dia anterior a hoje."""
+    if r["cobertura_custo_pct"] is None:
+        cobertura = "sem vendas"
+    else:
+        cobertura = f"custo cobre {formatar_pct(r['cobertura_custo_pct'])}"
+    # vendeu e nada tinha custo: margem não é R$ 0,00, é desconhecida

@@ -62,3 +62,11 @@ class TestTabelaRentabilidade(unittest.TestCase):
 
     def test_titulo_escapado_e_estado_vazio(self):
         html = blocos.tabela_rentabilidade([_linha(titulo="<b>Fone</b>")], {})
+        self.assertIn("&lt;b&gt;Fone&lt;/b&gt;", html)
+        self.assertIn("Sem vendas nem ADS", blocos.tabela_rentabilidade([], {}))
+
+
+class TestResumoOntem(unittest.TestCase):
+    def test_resumo_igual_ao_log_do_scheduler(self):
+        r = {"receita": 49.9, "pedidos": 1, "margem": 14.31, "margem_pct": 28.7,
+             "cobertura_custo_pct": 100.0}

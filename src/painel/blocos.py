@@ -534,3 +534,8 @@ COLUNAS_RENTABILIDADE = (
 def _sem_valor(texto: str) -> str:
     """Célula de lucro/custo ausente: selo explícito, nunca R$ 0,00."""
     return f'<td class="num"><span class="selo selo--neutro">{escape(texto)}</span></td>'
+
+
+def _celula_lucro(valor: float | None, vendeu: bool) -> str:
+    if valor is None:
+        return _sem_valor("sem custo" if vendeu else "sem venda")

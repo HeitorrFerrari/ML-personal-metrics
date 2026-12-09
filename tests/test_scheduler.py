@@ -3,7 +3,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+from datetime import date, timedelta
+
 import src.scheduler as s
+from tests.base import BancoTemporario
 
 
 class TestScheduler(unittest.TestCase):
@@ -34,5 +37,6 @@ class TestScheduler(unittest.TestCase):
             pass
 
 
+class TestResumoDiario(BancoTemporario):
 if __name__ == "__main__":
     unittest.main()

@@ -131,6 +131,7 @@ class TestFrete(BancoTemporario):
         with self.assertLogs("src.ingest", "WARNING") as cm:
             self.sync_com_frete(dict(PEDIDO, shipping={"id": 9}), return_value=0)
         self.assertIn("frete do vendedor zero", cm.output[0])
+
     def test_mudanca_de_status_consulta_frete_de_novo(self):  # B2
         pedido = dict(PEDIDO, shipping={"id": 9})
         with patch.object(ing, "get_frete_vendedor", return_value=24.45) as gf:

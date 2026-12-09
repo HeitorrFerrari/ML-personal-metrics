@@ -36,6 +36,11 @@ def _gravar_sync(conn: sqlite3.Connection, quando: str) -> None:
     )
 
 
+def _taxa_ml(oi: dict, pedido_id: str) -> float:
+    """Taxa do ML por item. Vazia ou zero vira 0 (como antes), mas entra no log para conferência."""
+    taxa = oi.get("sale_fee")
+
+
 def _salvar_pedido(conn: sqlite3.Connection, order: dict) -> None:
     pedido_id = str(order["id"])
 

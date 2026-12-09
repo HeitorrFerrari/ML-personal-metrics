@@ -75,7 +75,28 @@ CREATE TABLE IF NOT EXISTS despesas (
     criado_em       TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- lotes de compra: quanto você pagou por unidade. Só INSERT: correção = nova linha.
+CREATE TABLE IF NOT EXISTS compras (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    produto_id      TEXT NOT NULL,
+    data            TEXT NOT NULL,          -- AAAA-MM-DD
+    quantidade      INTEGER NOT NULL CHECK (quantidade > 0),
+    custo_unitario  REAL NOT NULL CHECK (custo_unitario >= 0),
+    criado_em       TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (produto_id) REFERENCES produtos(id)
+);
+
+-- anúncio (MLB) -> produto do estoque. Kit de 2 ou 3 vende N unidades do mesmo produto.
+CREATE TABLE IF NOT EXISTS anuncios_produto (
+    item_id             TEXT PRIMARY KEY,
+    produto_id          TEXT NOT NULL,
+    unidades_por_venda  INTEGER NOT NULL DEFAULT 1 CHECK (unidades_por_venda IN (1, 2, 3)),
+    FOREIGN KEY (produto_id) REFERENCES produtos(id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_despesas_data    ON despesas(data);
+-- único também serve de índice (produto_id, data); repetir o mesmo lote não duplica
+CREATE UNIQUE INDEX IF NOT EXISTS idx_compras_unica ON compras(produto_id, data, quantidade, custo_unitario);
 CREATE INDEX IF NOT EXISTS idx_pedidos_data     ON pedidos(data_pedido);
 CREATE INDEX IF NOT EXISTS idx_itens_produto    ON itens_pedido(produto_id);
 CREATE INDEX IF NOT EXISTS idx_custos_produto   ON custos(produto_id, vigente_desde);
@@ -99,6 +120,10 @@ COLUNAS_ADICIONADAS = {
         "valor_total": "REAL NOT NULL DEFAULT 0",
         "frete_vendedor": "REAL NOT NULL DEFAULT 0",
         "frete_pendente": "INTEGER NOT NULL DEFAULT 0",  # 1 = frete falhou, tentar de novo
+    },
+    "despesas": {
+        # ADS atribuído a um produto; NULL = ADS da conta, sem produto
+        "produto_id": "TEXT REFERENCES produtos(id)",
     },
 }
 

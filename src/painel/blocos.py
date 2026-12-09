@@ -582,3 +582,9 @@ def _linha_rentabilidade(l: dict, est: dict | None) -> str:
         f'<td class="num">{_equilibrio(l["ponto_equilibrio_unidades"])}</td>'
         "</tr>"
     )
+
+
+def tabela_rentabilidade(linhas: list[dict], estoques: dict[str, dict]) -> str:
+    """Rentabilidade por produto (spec 002): dados de `rentabilidade_produto` e `estoque_produto`."""
+    if not linhas:
+        return '<p class="vazio">Sem vendas nem ADS por produto no período.</p>'

@@ -18,6 +18,7 @@ from src.log import configurar_logging
 logger = logging.getLogger(__name__)
 
 
+
 class PainelHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         url = urlsplit(self.path)

@@ -24,6 +24,7 @@ class PainelHandler(BaseHTTPRequestHandler):
             self._responder(404, "<!doctype html><title>404</title><p>Página não encontrada.</p>")
             return
         try:
+
             html = renderizar_pagina(parse_qs(url.query))
         except Exception:
             logger.exception("falha ao renderizar o painel")

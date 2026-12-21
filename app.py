@@ -29,7 +29,6 @@ class PainelHandler(BaseHTTPRequestHandler):
             logger.exception("falha ao renderizar o painel")
             self._responder(500, renderizar_erro())
             return
-
         self._responder(200, html)
 
     def _responder(self, status: int, html: str) -> None:

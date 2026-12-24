@@ -32,6 +32,7 @@ class PainelHandler(BaseHTTPRequestHandler):
         self._responder(200, html)
 
 
+
     def _responder(self, status: int, html: str) -> None:
         corpo = html.encode("utf-8")
         self.send_response(status)
